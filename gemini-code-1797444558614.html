@@ -1,0 +1,1037 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Club delle Pagine" />
+  <meta name="theme-color" content="#FBF9F5" />
+  <title>Il Club delle Pagine</title>
+
+  <!-- Icona per iPhone Home Screen -->
+  <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' fill='%231E3A2F'/%3E%3Cpath d='M52 46h32c8 0 14 6 14 14v76c-4-4-9-6-14-6H52V46zm76 0H96c-8 0-14 6-14 14v76c4-4 9-6 14-6h32V46z' fill='none' stroke='%23F5EFE6' stroke-width='7' stroke-linejoin='round'/%3E%3C/svg%3E" />
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,600;0,700;1,600&display=swap" rel="stylesheet">
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            cream: '#FBF9F5',
+            sand: '#F3EDE2',
+            forest: '#1E3A2F',
+            forestLight: '#2B5042',
+            terracotta: '#C86D51',
+            ink: '#1C1B18',
+            muted: '#6E6A61'
+          },
+          fontFamily: {
+            serif: ['"Playfair Display"', 'Georgia', 'serif'],
+            sans: ['Inter', '-apple-system', 'BlinkMacSystemFont', 'sans-serif']
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    * {
+      -webkit-tap-highlight-color: transparent;
+      box-sizing: border-box;
+    }
+    body {
+      background-color: #FBF9F5;
+      color: #1C1B18;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      padding-top: env(safe-area-inset-top);
+      padding-bottom: calc(84px + env(safe-area-inset-bottom));
+      overscroll-behavior-y: none;
+    }
+    .bottom-nav {
+      padding-bottom: calc(10px + env(safe-area-inset-bottom));
+    }
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 8px;
+      border-radius: 999px;
+      background: #E5DEC9;
+      outline: none;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      background: #1E3A2F;
+      cursor: pointer;
+      border: 3px solid #FBF9F5;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.25);
+    }
+    .spoiler-blur {
+      filter: blur(5px);
+      user-select: none;
+      transition: filter 0.25s ease;
+    }
+    .spoiler-blur.revealed {
+      filter: none;
+      user-select: auto;
+    }
+    @keyframes slideUp {
+      from { transform: translateY(100%); }
+      to { transform: translateY(0); }
+    }
+    .sheet-enter {
+      animation: slideUp 0.24s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+  </style>
+</head>
+<body class="max-w-md mx-auto min-h-screen relative">
+
+  <!-- HEADER -->
+  <header class="sticky top-0 z-20 bg-cream/95 backdrop-blur-md border-b border-stone-200/70 px-4 pt-3 pb-2.5">
+    <div class="flex items-center justify-between gap-2">
+      <div class="min-w-0">
+        <div class="flex items-center gap-2">
+          <h1 id="club-title" class="font-serif text-lg font-bold tracking-tight text-forest truncate">IL CLUB DELLE PAGINE</h1>
+          <span id="sync-badge" onclick="openFirebaseModal()" class="cursor-pointer inline-flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-full bg-stone-200/80 text-stone-600 shrink-0">
+            <span class="w-1.5 h-1.5 rounded-full bg-stone-400"></span> Locale
+          </span>
+        </div>
+        <p id="club-subtitle" class="text-xs text-muted truncate">Il nostro book club in due</p>
+      </div>
+
+      <div class="flex items-center gap-1.5 shrink-0">
+        <!-- Switch rapido lettore attivo -->
+        <div class="bg-sand p-0.5 rounded-full flex items-center border border-stone-200/80">
+          <button id="switch-u1" onclick="setActiveUser(0)" class="px-2.5 py-1 rounded-full text-xs font-semibold transition"></button>
+          <button id="switch-u2" onclick="setActiveUser(1)" class="px-2.5 py-1 rounded-full text-xs font-semibold transition"></button>
+        </div>
+        <button onclick="openFirebaseModal()" title="Impostazioni e Live Sync" class="p-2 rounded-full hover:bg-sand text-forest transition">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+          </svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- CONTENUTO PRINCIPALE -->
+  <main id="app-content" class="px-4 pt-4 space-y-5"></main>
+
+  <!-- BOTTOM NAVIGATION BAR -->
+  <nav class="bottom-nav fixed bottom-0 left-0 right-0 max-w-md mx-auto bg-cream/95 backdrop-blur-md border-t border-stone-200/80 px-2 pt-2 z-20">
+    <div class="grid grid-cols-4 gap-1">
+      <button onclick="switchTab('home')" id="nav-home" class="flex flex-col items-center justify-center py-1 rounded-xl text-forest font-semibold">
+        <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>
+        <span class="text-[11px]">Home</span>
+      </button>
+      <button onclick="switchTab('notes')" id="nav-notes" class="flex flex-col items-center justify-center py-1 rounded-xl text-muted">
+        <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M7 8h10M7 12h4m1 8l-4-4H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-3l-4 4z"/></svg>
+        <span class="text-[11px]">Note</span>
+      </button>
+      <button onclick="switchTab('meeting')" id="nav-meeting" class="flex flex-col items-center justify-center py-1 rounded-xl text-muted">
+        <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+        <span class="text-[11px]">Incontro</span>
+      </button>
+      <button onclick="switchTab('archive')" id="nav-archive" class="flex flex-col items-center justify-center py-1 rounded-xl text-muted">
+        <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/></svg>
+        <span class="text-[11px]">Archivio</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- CONTENITORE MODALI / BOTTOM SHEET -->
+  <div id="modal-root"></div>
+
+  <!-- TOAST NOTIFICHE -->
+  <div id="toast" class="fixed top-16 left-1/2 -translate-x-1/2 z-50 bg-forest text-cream text-xs font-medium px-4 py-2 rounded-full shadow-lg opacity-0 pointer-events-none transition-opacity duration-200"></div>
+
+  <script type="module">
+    import { initializeApp, getApps, deleteApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import { getFirestore, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+    const STORAGE_KEY = 'bookclub_duo_state_v2';
+    const FB_CONFIG_KEY = 'bookclub_duo_fb_config';
+    const FB_ROOM_KEY = 'bookclub_duo_fb_room';
+    const ACTIVE_USER_KEY = 'bookclub_duo_active_user';
+
+    const DEFAULT_STATE = {
+      clubName: 'IL CLUB DELLE PAGINE',
+      clubSubtitle: 'Il nostro book club in due',
+      members: [
+        { name: 'Sara', color: '#1E3A2F', progress: 12 },
+        { name: 'Marco', color: '#C86D51', progress: 14 }
+      ],
+      currentBook: {
+        title: "L'ultima pagina del mattino",
+        author: 'Elena Marini',
+        unit: 'capitoli', // 'capitoli' | 'pagine'
+        total: 24,
+        goal: 'Obiettivo: Cap. 16 entro domenica',
+        coverColor: '#2B5042',
+        synopsis: 'Una storia intimista ambientata su una scogliera sul mare, tra lettere ritrovate e scelte rimandate.'
+      },
+      upcomingBooks: [
+        {
+          id: 'u1',
+          title: 'La vita segreta degli alberi',
+          author: 'Peter Wohlleben',
+          synopsis: 'Un affascinante viaggio alla scoperta di come gli alberi comunicano, si aiutano e vivono in comunità nel bosco.',
+          when: 'Prossimo',
+          proposedBy: 'Sara',
+          unit: 'capitoli',
+          total: 36,
+          coverColor: '#2D5A3C'
+        },
+        {
+          id: 'u2',
+          title: 'Il treno dei bambini',
+          author: 'Viola Ardone',
+          synopsis: 'La commovente storia di Amerigo, inviato nel dopoguerra dal Sud al Nord Italia su un treno della solidarietà.',
+          when: 'A seguire',
+          proposedBy: 'Marco',
+          unit: 'capitoli',
+          total: 28,
+          coverColor: '#6B4423'
+        }
+      ],
+      notes: [
+        {
+          id: 'n1',
+          authorIdx: 0,
+          point: 10,
+          text: 'Il dialogo alla stazione al capitolo 10 cambia completamente prospettiva sul protagonista!',
+          createdAt: 'Oggi, 18:15'
+        },
+        {
+          id: 'n2',
+          authorIdx: 1,
+          point: 14,
+          text: 'Aspetta di arrivare al 14: quel dettaglio sulla lettera torna fuori in modo assurdo.',
+          createdAt: 'Oggi, 18:42'
+        }
+      ],
+      meeting: {
+        date: 'Venerdì 20 Dicembre • Ore 20:30',
+        place: 'Caffè Letterario / Videochiamata',
+        topic: 'Commento fino al Cap. 16 + scelta prossimo libro',
+        rsvp: [true, true]
+      },
+      archive: [
+        {
+          id: 'a1',
+          title: 'L’amica geniale',
+          author: 'Elena Ferrante',
+          ratings: [5, 4],
+          comment: 'Finale travolgente, ci ha tenuto incollati.'
+        }
+      ]
+    };
+
+    let currentTab = 'home';
+    let activeUserIdx = parseInt(localStorage.getItem(ACTIVE_USER_KEY) || '0', 10);
+    if (activeUserIdx !== 0 && activeUserIdx !== 1) activeUserIdx = 0;
+
+    let state = loadLocalState();
+    let db = null;
+    let unsubscribeSnapshot = null;
+    let isLive = false;
+    let isApplyingRemote = false;
+
+    function loadLocalState() {
+      try {
+        const hash = window.location.hash;
+        if (hash && hash.startsWith('#sync=')) {
+          const decoded = JSON.parse(decodeURIComponent(escape(atob(hash.slice(6)))));
+          if (decoded && decoded.currentBook && decoded.members) {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(decoded));
+            history.replaceState(null, '', window.location.pathname + window.location.search);
+            setTimeout(() => showToast('Stato aggiornato dal link condiviso!'), 300);
+            return decoded;
+          }
+        }
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (saved) return JSON.parse(saved);
+      } catch (e) {
+        console.warn('Errore caricamento stato locale:', e);
+      }
+      return JSON.parse(JSON.stringify(DEFAULT_STATE));
+    }
+
+    async function saveState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      render();
+      if (isLive && db && !isApplyingRemote) {
+        const room = localStorage.getItem(FB_ROOM_KEY) || 'default-club';
+        try {
+          await setDoc(doc(db, 'bookclubs', room), {
+            payload: JSON.stringify(state),
+            updatedAt: Date.now()
+          });
+        } catch (err) {
+          console.error('Errore salvataggio Firebase:', err);
+          showToast('Errore sync Live: controlla regole Firestore');
+        }
+      }
+    }
+
+    function showToast(msg) {
+      const t = document.getElementById('toast');
+      t.textContent = msg;
+      t.classList.remove('opacity-0');
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => t.classList.add('opacity-0'), 2400);
+    }
+
+    function parseFirebaseConfig(raw) {
+      const trimmed = raw.trim();
+      if (!trimmed) return null;
+      try {
+        return JSON.parse(trimmed);
+      } catch (_) {
+        const match = trimmed.match(/\{[\s\S]*\}/);
+        if (!match) return null;
+        const jsonLike = match[0]
+          .replace(/([{,]\s*)([a-zA-Z0-9_]+)\s*:/g, '$1"$2":')
+          .replace(/'/g, '"')
+          .replace(/,\s*}/g, '}');
+        return JSON.parse(jsonLike);
+      }
+    }
+
+    async function connectFirebase(configObj, roomId) {
+      try {
+        if (unsubscribeSnapshot) {
+          unsubscribeSnapshot();
+          unsubscribeSnapshot = null;
+        }
+        for (const app of getApps()) {
+          await deleteApp(app);
+        }
+        const app = initializeApp(configObj);
+        db = getFirestore(app);
+        const cleanRoom = (roomId || 'nostro-club').trim().toLowerCase().replace(/[^a-z0-9-_]/g, '-');
+        localStorage.setItem(FB_CONFIG_KEY, JSON.stringify(configObj));
+        localStorage.setItem(FB_ROOM_KEY, cleanRoom);
+
+        const docRef = doc(db, 'bookclubs', cleanRoom);
+        unsubscribeSnapshot = onSnapshot(docRef, async (snap) => {
+          isLive = true;
+          updateSyncBadge();
+          if (snap.exists() && snap.data().payload) {
+            isApplyingRemote = true;
+            state = JSON.parse(snap.data().payload);
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+            render();
+            isApplyingRemote = false;
+          } else {
+            await setDoc(docRef, {
+              payload: JSON.stringify(state),
+              updatedAt: Date.now()
+            });
+          }
+        }, (error) => {
+          console.error('Errore connessione Firestore:', error);
+          isLive = false;
+          updateSyncBadge();
+          showToast('Connessione Firebase non riuscita');
+        });
+      } catch (e) {
+        console.error(e);
+        isLive = false;
+        updateSyncBadge();
+        showToast('Configurazione Firebase non valida');
+      }
+    }
+
+    function updateSyncBadge() {
+      const badge = document.getElementById('sync-badge');
+      if (isLive) {
+        badge.className = 'cursor-pointer inline-flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 shrink-0';
+        badge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span> Live';
+      } else {
+        badge.className = 'cursor-pointer inline-flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-full bg-stone-200/80 text-stone-600 shrink-0';
+        badge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-stone-400"></span> Locale';
+      }
+    }
+
+    window.setActiveUser = function(idx) {
+      activeUserIdx = idx;
+      localStorage.setItem(ACTIVE_USER_KEY, String(idx));
+      render();
+    };
+
+    window.switchTab = function(tab) {
+      currentTab = tab;
+      ['home', 'notes', 'meeting', 'archive'].forEach(t => {
+        const el = document.getElementById('nav-' + t);
+        if (t === tab) {
+          el.classList.add('text-forest', 'font-semibold');
+          el.classList.remove('text-muted');
+        } else {
+          el.classList.remove('text-forest', 'font-semibold');
+          el.classList.add('text-muted');
+        }
+      });
+      render();
+    };
+
+    window.quickIncrement = function(memberIdx, e) {
+      if (e) e.stopPropagation();
+      const max = state.currentBook.total || 1;
+      if (state.members[memberIdx].progress < max) {
+        state.members[memberIdx].progress += 1;
+        saveState();
+        showToast(`${state.members[memberIdx].name}: ${unitLabelShort()} ${state.members[memberIdx].progress}`);
+      }
+    };
+
+    function unitLabelShort() {
+      return state.currentBook.unit === 'pagine' ? 'Pag.' : 'Cap.';
+    }
+
+    function pct(val, total) {
+      if (!total || total <= 0) return 0;
+      return Math.min(100, Math.round((val / total) * 100));
+    }
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function render() {
+      document.getElementById('club-title').textContent = state.clubName;
+      document.getElementById('club-subtitle').textContent = state.clubSubtitle;
+
+      const u1Btn = document.getElementById('switch-u1');
+      const u2Btn = document.getElementById('switch-u2');
+      u1Btn.textContent = state.members[0].name;
+      u2Btn.textContent = state.members[1].name;
+
+      u1Btn.className = activeUserIdx === 0
+        ? 'px-2.5 py-1 rounded-full text-xs font-semibold bg-forest text-cream shadow-sm transition'
+        : 'px-2.5 py-1 rounded-full text-xs font-medium text-muted transition';
+      u2Btn.className = activeUserIdx === 1
+        ? 'px-2.5 py-1 rounded-full text-xs font-semibold bg-terracotta text-white shadow-sm transition'
+        : 'px-2.5 py-1 rounded-full text-xs font-medium text-muted transition';
+
+      const main = document.getElementById('app-content');
+      if (currentTab === 'home') main.innerHTML = renderHome();
+      else if (currentTab === 'notes') main.innerHTML = renderNotes();
+      else if (currentTab === 'meeting') main.innerHTML = renderMeeting();
+      else if (currentTab === 'archive') main.innerHTML = renderArchive();
+    }
+
+    function renderHome() {
+      const b = state.currentBook;
+      const m0 = state.members[0];
+      const m1 = state.members[1];
+      const p0 = pct(m0.progress, b.total);
+      const p1 = pct(m1.progress, b.total);
+      const uShort = unitLabelShort();
+
+      const upcomingHtml = state.upcomingBooks.map((item, idx) => `
+        <div class="bg-white rounded-2xl p-3.5 border border-stone-200/80 shadow-xs flex gap-3.5 items-start">
+          <div class="w-14 h-20 rounded-lg shrink-0 flex flex-col justify-between p-2 text-white shadow-sm" style="background:${item.coverColor || '#2B5042'}">
+            <span class="text-[8px] uppercase tracking-wider opacity-80 leading-tight line-clamp-2">${escapeHtml(item.author)}</span>
+            <span class="font-serif text-[10px] font-bold leading-tight line-clamp-3">${escapeHtml(item.title)}</span>
+          </div>
+          <div class="flex-1 min-w-0">
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <h3 class="font-semibold text-sm text-ink leading-snug">${escapeHtml(item.title)}</h3>
+                <p class="text-xs text-muted">${escapeHtml(item.author)}</p>
+              </div>
+              <button onclick="removeUpcoming('${item.id}')" class="text-stone-300 hover:text-red-500 p-1 -mr-1" title="Rimuovi">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+              </button>
+            </div>
+            <p class="text-xs text-stone-600 mt-1.5 leading-relaxed">${escapeHtml(item.synopsis)}</p>
+            <div class="flex items-center justify-between mt-2.5 pt-2 border-t border-stone-100">
+              <span class="text-[11px] font-medium bg-sand text-forest px-2.5 py-0.5 rounded-full">
+                ${escapeHtml(item.when)} • Scelta di ${escapeHtml(item.proposedBy)}
+              </span>
+              <button onclick="promoteUpcoming(${idx})" class="text-[11px] font-semibold text-terracotta hover:underline">
+                Inizia ora →
+              </button>
+            </div>
+          </div>
+        </div>
+      `).join('');
+
+      return `
+        <!-- CARD LIBRO ATTUALE IN ALTO -->
+        <section class="rounded-3xl overflow-hidden shadow-md border border-forest/15 bg-sand">
+          <div class="bg-forest text-cream p-4">
+            <div class="flex items-center justify-between mb-3">
+              <span class="text-[10px] font-bold tracking-widest uppercase text-amber-200/90">In lettura adesso</span>
+              <button onclick="openEditCurrentBookModal()" class="text-[11px] text-cream/80 hover:text-white underline">Modifica libro</button>
+            </div>
+
+            <div class="flex gap-3.5 items-center">
+              <!-- Copertina stilizzata -->
+              <div class="w-20 h-28 rounded-xl shrink-0 p-2.5 flex flex-col justify-between shadow-md border border-white/15" style="background: linear-gradient(145deg, ${b.coverColor || '#2B5042'}, #142820)">
+                <span class="text-[9px] uppercase tracking-wider text-cream/75 leading-tight">${escapeHtml(b.author)}</span>
+                <span class="font-serif text-xs font-bold text-cream leading-tight">${escapeHtml(b.title)}</span>
+              </div>
+
+              <!-- Titolo e avanzamento affiancato -->
+              <div class="flex-1 min-w-0">
+                <h2 class="font-serif text-base font-bold leading-snug text-white">${escapeHtml(b.title)}</h2>
+                <p class="text-xs text-cream/75 mb-3">${escapeHtml(b.author)} • ${b.total} ${b.unit}</p>
+
+                <!-- Avanzamento a due -->
+                <div class="grid grid-cols-2 gap-2.5">
+                  <!-- Lettore 1 -->
+                  <div onclick="openProgressModal(0)" class="cursor-pointer bg-white/10 hover:bg-white/15 rounded-xl p-2 transition">
+                    <div class="flex items-center justify-between gap-1 mb-1">
+                      <span class="text-xs font-semibold truncate">${escapeHtml(m0.name)}</span>
+                      <button onclick="quickIncrement(0, event)" class="w-5 h-5 rounded-full bg-terracotta text-white text-xs font-bold flex items-center justify-center shadow-xs active:scale-90">+</button>
+                    </div>
+                    <div class="text-[11px] text-cream/90 font-medium mb-1">${uShort} ${m0.progress}/${b.total} • ${p0}%</div>
+                    <div class="w-full h-1.5 bg-white/20 rounded-full overflow-hidden">
+                      <div class="h-full bg-terracotta rounded-full transition-all duration-300" style="width:${p0}%"></div>
+                    </div>
+                  </div>
+
+                  <!-- Lettore 2 -->
+                  <div onclick="openProgressModal(1)" class="cursor-pointer bg-white/10 hover:bg-white/15 rounded-xl p-2 transition">
+                    <div class="flex items-center justify-between gap-1 mb-1">
+                      <span class="text-xs font-semibold truncate">${escapeHtml(m1.name)}</span>
+                      <button onclick="quickIncrement(1, event)" class="w-5 h-5 rounded-full bg-amber-300 text-forest text-xs font-bold flex items-center justify-center shadow-xs active:scale-90">+</button>
+                    </div>
+                    <div class="text-[11px] text-cream/90 font-medium mb-1">${uShort} ${m1.progress}/${b.total} • ${p1}%</div>
+                    <div class="w-full h-1.5 bg-white/20 rounded-full overflow-hidden">
+                      <div class="h-full bg-amber-300 rounded-full transition-all duration-300" style="width:${p1}%"></div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Barra inferiore card libro -->
+          <div class="px-4 py-3 bg-sand flex items-center justify-between gap-2">
+            <span class="text-xs text-forest font-medium truncate">🎯 ${escapeHtml(b.goal)}</span>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <button onclick="switchTab('notes')" class="bg-white border border-stone-200 text-forest text-xs font-semibold px-3 py-1.5 rounded-full shadow-2xs active:scale-95 transition">
+                Note (${state.notes.length})
+              </button>
+              <button onclick="finishCurrentBook()" class="bg-forest text-cream text-xs font-semibold px-3 py-1.5 rounded-full active:scale-95 transition">
+                Finito ✓
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <!-- PROSSIME LETTURE CON BREVE SINOSSI -->
+        <section class="space-y-2.5">
+          <div class="flex items-center justify-between">
+            <h2 class="text-xs font-bold tracking-wider uppercase text-forest">Prossime letture in programma</h2>
+            <button onclick="openAddUpcomingModal()" class="text-xs font-semibold text-terracotta hover:underline">+ Aggiungi libro</button>
+          </div>
+
+          ${upcomingHtml || `<div class="bg-white rounded-2xl p-5 text-center border border-dashed border-stone-300 text-xs text-muted">Nessun libro in coda. Aggiungete il prossimo titolo da leggere insieme!</div>`}
+        </section>
+
+        <!-- MEMBRI DEL CLUB (2 PERSONE) + CONDIVIDI STATO -->
+        <section class="bg-white rounded-2xl p-3.5 border border-stone-200/80 flex items-center justify-between">
+          <div class="flex items-center gap-3">
+            <div class="flex -space-x-2">
+              <div class="w-9 h-9 rounded-full bg-forest text-cream font-bold text-xs flex items-center justify-center ring-2 ring-white">${escapeHtml(m0.name.slice(0,2).toUpperCase())}</div>
+              <div class="w-9 h-9 rounded-full bg-terracotta text-white font-bold text-xs flex items-center justify-center ring-2 ring-white">${escapeHtml(m1.name.slice(0,2).toUpperCase())}</div>
+            </div>
+            <div>
+              <p class="text-xs font-semibold text-ink">${escapeHtml(m0.name)} & ${escapeHtml(m1.name)}</p>
+              <p class="text-[11px] text-muted">${isLive ? 'Sincronizzazione Live attiva' : 'Tocca le barre sopra per aggiornare'}</p>
+            </div>
+          </div>
+
+          <button onclick="shareSyncLink()" class="text-xs font-semibold bg-sand text-forest px-3 py-1.5 rounded-full border border-stone-200 active:scale-95 transition">
+            Invia stato ↗
+          </button>
+        </section>
+      `;
+    }
+
+    function renderNotes() {
+      const me = state.members[activeUserIdx];
+      const uShort = unitLabelShort();
+
+      const listHtml = state.notes.slice().reverse().map(n => {
+        const author = state.members[n.authorIdx] || state.members[0];
+        const isSpoiler = n.authorIdx !== activeUserIdx && n.point > me.progress;
+        return `
+          <div class="bg-white rounded-2xl p-3.5 border border-stone-200/80 shadow-2xs">
+            <div class="flex items-center justify-between mb-1.5">
+              <div class="flex items-center gap-2">
+                <span class="w-2.5 h-2.5 rounded-full" style="background:${n.authorIdx === 0 ? '#1E3A2F' : '#C86D51'}"></span>
+                <span class="text-xs font-bold text-ink">${escapeHtml(author.name)}</span>
+                <span class="text-[11px] font-semibold bg-sand text-forest px-2 py-0.5 rounded-full">${uShort} ${n.point}</span>
+              </div>
+              <span class="text-[10px] text-muted">${escapeHtml(n.createdAt)}</span>
+            </div>
+            ${isSpoiler ? `
+              <div onclick="this.querySelector('.spoiler-blur').classList.toggle('revealed')" class="cursor-pointer bg-amber-50/80 border border-amber-200/80 rounded-xl p-2.5 mt-1">
+                <p class="text-[11px] font-semibold text-amber-800 mb-1">🔒 Anti-spoiler (${uShort} ${n.point} • Tu sei al ${me.progress}) — Tocca per svelare</p>
+                <p class="text-xs text-stone-700 spoiler-blur leading-relaxed">${escapeHtml(n.text)}</p>
+              </div>
+            ` : `
+              <p class="text-xs text-stone-700 leading-relaxed">${escapeHtml(n.text)}</p>
+            `}
+          </div>
+        `;
+      }).join('');
+
+      return `
+        <section class="space-y-3">
+          <div class="bg-white rounded-2xl p-3.5 border border-stone-200/80 shadow-2xs">
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-xs font-bold text-forest">Scrivi come ${escapeHtml(me.name)}</span>
+              <div class="flex items-center gap-1.5 text-xs">
+                <label class="text-muted">${uShort}</label>
+                <input id="note-point" type="number" min="1" max="${state.currentBook.total}" value="${me.progress}" class="w-14 text-center bg-sand rounded-lg py-1 font-semibold text-forest border border-stone-200" />
+              </div>
+            </div>
+            <textarea id="note-text" rows="2" placeholder="Annota una citazione, un dubbio o una reazione senza spoiler..." class="w-full text-xs bg-cream rounded-xl p-2.5 border border-stone-200 focus:outline-none focus:border-forest"></textarea>
+            <div class="flex justify-end mt-2">
+              <button onclick="addNote()" class="bg-forest text-cream text-xs font-semibold px-4 py-2 rounded-full active:scale-95 transition">Pubblica nota</button>
+            </div>
+          </div>
+
+          <div class="space-y-2.5">
+            ${listHtml || '<p class="text-center text-xs text-muted py-6">Ancora nessuna nota per questo libro.</p>'}
+          </div>
+        </section>
+      `;
+    }
+
+    function renderMeeting() {
+      const m = state.meeting;
+      const u1 = state.members[0];
+      const u2 = state.members[1];
+      return `
+        <section class="bg-white rounded-3xl p-4 border border-stone-200/80 shadow-xs space-y-4">
+          <div class="flex items-center justify-between">
+            <span class="text-[11px] font-bold uppercase tracking-wider text-terracotta">Prossimo confronto a due</span>
+            <button onclick="openEditMeetingModal()" class="text-xs font-semibold text-forest underline">Modifica</button>
+          </div>
+          <div>
+            <h2 class="font-serif text-lg font-bold text-ink">${escapeHtml(m.date)}</h2>
+            <p class="text-xs text-muted mt-1">📍 ${escapeHtml(m.place)}</p>
+            <p class="text-xs text-stone-700 bg-sand rounded-xl p-3 mt-3">💬 ${escapeHtml(m.topic)}</p>
+          </div>
+          <div class="pt-2 border-t border-stone-100">
+            <p class="text-xs font-semibold text-ink mb-2">Conferma presenza:</p>
+            <div class="grid grid-cols-2 gap-2.5">
+              <button onclick="toggleRsvp(0)" class="py-2.5 px-3 rounded-xl text-xs font-semibold border transition ${m.rsvp[0] ? 'bg-forest text-cream border-forest' : 'bg-cream text-muted border-stone-200'}">
+                ${m.rsvp[0] ? '✓' : '○'} ${escapeHtml(u1.name)} ${m.rsvp[0] ? 'ci sono' : 'da confermare'}
+              </button>
+              <button onclick="toggleRsvp(1)" class="py-2.5 px-3 rounded-xl text-xs font-semibold border transition ${m.rsvp[1] ? 'bg-terracotta text-white border-terracotta' : 'bg-cream text-muted border-stone-200'}">
+                ${m.rsvp[1] ? '✓' : '○'} ${escapeHtml(u2.name)} ${m.rsvp[1] ? 'ci sono' : 'da confermare'}
+              </button>
+            </div>
+          </div>
+        </section>
+      `;
+    }
+
+    function renderArchive() {
+      const u1 = state.members[0];
+      const u2 = state.members[1];
+      const items = state.archive.map(a => `
+        <div class="bg-white rounded-2xl p-3.5 border border-stone-200/80 shadow-2xs">
+          <div class="flex items-start justify-between">
+            <div>
+              <h3 class="font-serif font-bold text-sm text-ink">${escapeHtml(a.title)}</h3>
+              <p class="text-xs text-muted">${escapeHtml(a.author)}</p>
+            </div>
+            <div class="text-right text-[11px] font-semibold text-forest">
+              <div>${escapeHtml(u1.name)}: ${'★'.repeat(a.ratings[0] || 0)}</div>
+              <div class="text-terracotta">${escapeHtml(u2.name)}: ${'★'.repeat(a.ratings[1] || 0)}</div>
+            </div>
+          </div>
+          ${a.comment ? `<p class="text-xs text-stone-600 mt-2 pt-2 border-t border-stone-100 italic">"${escapeHtml(a.comment)}"</p>` : ''}
+        </div>
+      `).join('');
+
+      return `
+        <section class="space-y-3">
+          <h2 class="text-xs font-bold tracking-wider uppercase text-forest">Libri letti insieme (${state.archive.length})</h2>
+          ${items || '<p class="text-center text-xs text-muted py-6">Nessun libro ancora in archivio.</p>'}
+        </section>
+      `;
+    }
+
+    // --- AZIONI E MODALI ---
+
+    window.openProgressModal = function(memberIdx) {
+      const m = state.members[memberIdx];
+      const b = state.currentBook;
+      const uShort = unitLabelShort();
+      document.getElementById('modal-root').innerHTML = `
+        <div onclick="closeModal()" class="fixed inset-0 bg-black/40 z-40 flex items-end justify-center">
+          <div onclick="event.stopPropagation()" class="sheet-enter bg-cream w-full max-w-md rounded-t-3xl p-5 pb-8 shadow-2xl space-y-4">
+            <div class="w-10 h-1 bg-stone-300 rounded-full mx-auto"></div>
+            <div class="flex items-center justify-between">
+              <h3 class="font-serif text-lg font-bold text-forest">Avanzamento di ${escapeHtml(m.name)}</h3>
+              <span id="modal-prog-label" class="text-sm font-bold text-terracotta">${uShort} ${m.progress} / ${b.total} (${pct(m.progress, b.total)}%)</span>
+            </div>
+            <input id="prog-slider" type="range" min="0" max="${b.total}" value="${m.progress}" oninput="syncSliderInput(this.value, ${b.total})" class="w-full" />
+            <div class="flex items-center justify-between gap-3">
+              <button onclick="stepSlider(-1)" class="w-11 h-11 rounded-full bg-sand font-bold text-lg text-forest">-1</button>
+              <input id="prog-number" type="number" min="0" max="${b.total}" value="${m.progress}" oninput="syncNumberInput(this.value, ${b.total})" class="w-24 text-center text-lg font-bold bg-white border border-stone-200 rounded-xl py-2" />
+              <button onclick="stepSlider(1)" class="w-11 h-11 rounded-full bg-sand font-bold text-lg text-forest">+1</button>
+            </div>
+            <button onclick="saveProgressModal(${memberIdx})" class="w-full bg-forest text-cream font-semibold text-sm py-3 rounded-full shadow-md active:scale-98">Salva avanzamento</button>
+          </div>
+        </div>
+      `;
+    };
+
+    window.syncSliderInput = function(val, total) {
+      const n = Math.max(0, Math.min(total, parseInt(val || 0, 10)));
+      document.getElementById('prog-number').value = n;
+      document.getElementById('modal-prog-label').textContent = `${unitLabelShort()} ${n} / ${total} (${pct(n, total)}%)`;
+    };
+
+    window.syncNumberInput = function(val, total) {
+      const n = Math.max(0, Math.min(total, parseInt(val || 0, 10)));
+      document.getElementById('prog-slider').value = n;
+      document.getElementById('modal-prog-label').textContent = `${unitLabelShort()} ${n} / ${total} (${pct(n, total)}%)`;
+    };
+
+    window.stepSlider = function(delta) {
+      const el = document.getElementById('prog-number');
+      const total = state.currentBook.total;
+      const next = Math.max(0, Math.min(total, parseInt(el.value || 0, 10) + delta));
+      el.value = next;
+      syncNumberInput(next, total);
+    };
+
+    window.saveProgressModal = function(memberIdx) {
+      const val = parseInt(document.getElementById('prog-number').value || 0, 10);
+      state.members[memberIdx].progress = Math.max(0, Math.min(state.currentBook.total, val));
+      closeModal();
+      saveState();
+      showToast('Avanzamento aggiornato!');
+    };
+
+    window.openAddUpcomingModal = function() {
+      document.getElementById('modal-root').innerHTML = `
+        <div onclick="closeModal()" class="fixed inset-0 bg-black/40 z-40 flex items-end justify-center">
+          <div onclick="event.stopPropagation()" class="sheet-enter bg-cream w-full max-w-md rounded-t-3xl p-5 pb-8 shadow-2xl space-y-3">
+            <div class="w-10 h-1 bg-stone-300 rounded-full mx-auto"></div>
+            <h3 class="font-serif text-lg font-bold text-forest">Proponi prossima lettura</h3>
+            <input id="up-title" type="text" placeholder="Titolo del libro" class="w-full text-xs bg-white border border-stone-200 rounded-xl p-3" />
+            <input id="up-author" type="text" placeholder="Autore" class="w-full text-xs bg-white border border-stone-200 rounded-xl p-3" />
+            <textarea id="up-synopsis" rows="3" placeholder="Breve sinossi (2 righe sul perché leggerlo)..." class="w-full text-xs bg-white border border-stone-200 rounded-xl p-3"></textarea>
+            <div class="grid grid-cols-3 gap-2">
+              <select id="up-unit" class="text-xs bg-white border border-stone-200 rounded-xl p-2.5">
+                <option value="capitoli">Capitoli</option>
+                <option value="pagine">Pagine</option>
+              </select>
+              <input id="up-total" type="number" value="20" placeholder="Totale" class="text-xs bg-white border border-stone-200 rounded-xl p-2.5" />
+              <input id="up-when" type="text" value="Prossimo" placeholder="Quando" class="text-xs bg-white border border-stone-200 rounded-xl p-2.5" />
+            </div>
+            <button onclick="saveUpcomingBook()" class="w-full bg-forest text-cream font-semibold text-sm py-3 rounded-full">Aggiungi alla lista</button>
+          </div>
+        </div>
+      `;
+    };
+
+    window.saveUpcomingBook = function() {
+      const title = document.getElementById('up-title').value.trim();
+      const author = document.getElementById('up-author').value.trim() || 'Autore sconosciuto';
+      const synopsis = document.getElementById('up-synopsis').value.trim() || 'Nessuna sinossi inserita.';
+      const unit = document.getElementById('up-unit').value;
+      const total = Math.max(1, parseInt(document.getElementById('up-total').value || 20, 10));
+      const when = document.getElementById('up-when').value.trim() || 'In coda';
+      if (!title) return showToast('Inserisci il titolo del libro');
+
+      const colors = ['#2B5042', '#6B4423', '#3D405B', '#7F4F24', '#283618'];
+      state.upcomingBooks.push({
+        id: 'u_' + Date.now(),
+        title,
+        author,
+        synopsis,
+        when,
+        proposedBy: state.members[activeUserIdx].name,
+        unit,
+        total,
+        coverColor: colors[state.upcomingBooks.length % colors.length]
+      });
+      closeModal();
+      saveState();
+      showToast('Libro aggiunto alle prossime letture!');
+    };
+
+    window.removeUpcoming = function(id) {
+      state.upcomingBooks = state.upcomingBooks.filter(b => b.id !== id);
+      saveState();
+    };
+
+    window.promoteUpcoming = function(idx) {
+      const chosen = state.upcomingBooks[idx];
+      if (!chosen) return;
+      state.currentBook = {
+        title: chosen.title,
+        author: chosen.author,
+        unit: chosen.unit || 'capitoli',
+        total: chosen.total || 20,
+        goal: 'Buona lettura insieme!',
+        coverColor: chosen.coverColor || '#2B5042',
+        synopsis: chosen.synopsis
+      };
+      state.members[0].progress = 0;
+      state.members[1].progress = 0;
+      state.notes = [];
+      state.upcomingBooks.splice(idx, 1);
+      saveState();
+      showToast(`Iniziato "${chosen.title}"!`);
+    };
+
+    window.openEditCurrentBookModal = function() {
+      const b = state.currentBook;
+      document.getElementById('modal-root').innerHTML = `
+        <div onclick="closeModal()" class="fixed inset-0 bg-black/40 z-40 flex items-end justify-center">
+          <div onclick="event.stopPropagation()" class="sheet-enter bg-cream w-full max-w-md rounded-t-3xl p-5 pb-8 shadow-2xl space-y-3">
+            <div class="w-10 h-1 bg-stone-300 rounded-full mx-auto"></div>
+            <h3 class="font-serif text-lg font-bold text-forest">Modifica libro attuale</h3>
+            <input id="eb-title" type="text" value="${escapeHtml(b.title)}" class="w-full text-xs bg-white border border-stone-200 rounded-xl p-3" />
+            <input id="eb-author" type="text" value="${escapeHtml(b.author)}" class="w-full text-xs bg-white border border-stone-200 rounded-xl p-3" />
+            <div class="grid grid-cols-2 gap-2">
+              <select id="eb-unit" class="text-xs bg-white border border-stone-200 rounded-xl p-2.5">
+                <option value="capitoli" ${b.unit === 'capitoli' ? 'selected' : ''}>Traccia a Capitoli</option>
+                <option value="pagine" ${b.unit === 'pagine' ? 'selected' : ''}>Traccia a Pagine</option>
+              </select>
+              <input id="eb-total" type="number" min="1" value="${b.total}" class="text-xs bg-white border border-stone-200 rounded-xl p-2.5" />
+            </div>
+            <input id="eb-goal" type="text" value="${escapeHtml(b.goal)}" placeholder="Obiettivo settimanale" class="w-full text-xs bg-white border border-stone-200 rounded-xl p-3" />
+            <button onclick="saveEditCurrentBook()" class="w-full bg-forest text-cream font-semibold text-sm py-3 rounded-full">Salva modifiche</button>
+          </div>
+        </div>
+      `;
+    };
+
+    window.saveEditCurrentBook = function() {
+      state.currentBook.title = document.getElementById('eb-title').value.trim() || state.currentBook.title;
+      state.currentBook.author = document.getElementById('eb-author').value.trim() || state.currentBook.author;
+      state.currentBook.unit = document.getElementById('eb-unit').value;
+      state.currentBook.total = Math.max(1, parseInt(document.getElementById('eb-total').value || 20, 10));
+      state.currentBook.goal = document.getElementById('eb-goal').value.trim();
+      closeModal();
+      saveState();
+      showToast('Libro aggiornato!');
+    };
+
+    window.finishCurrentBook = function() {
+      const b = state.currentBook;
+      const u1 = state.members[0].name;
+      const u2 = state.members[1].name;
+      document.getElementById('modal-root').innerHTML = `
+        <div onclick="closeModal()" class="fixed inset-0 bg-black/40 z-40 flex items-end justify-center">
+          <div onclick="event.stopPropagation()" class="sheet-enter bg-cream w-full max-w-md rounded-t-3xl p-5 pb-8 shadow-2xl space-y-3">
+            <div class="w-10 h-1 bg-stone-300 rounded-full mx-auto"></div>
+            <h3 class="font-serif text-lg font-bold text-forest">Archivia "${escapeHtml(b.title)}"</h3>
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="text-xs font-semibold text-forest block mb-1">Voto ${escapeHtml(u1)} (1-5)</label>
+                <input id="fin-r1" type="number" min="1" max="5" value="5" class="w-full text-xs bg-white border border-stone-200 rounded-xl p-2.5" />
+              </div>
+              <div>
+                <label class="text-xs font-semibold text-terracotta block mb-1">Voto ${escapeHtml(u2)} (1-5)</label>
+                <input id="fin-r2" type="number" min="1" max="5" value="5" class="w-full text-xs bg-white border border-stone-200 rounded-xl p-2.5" />
+              </div>
+            </div>
+            <input id="fin-comment" type="text" placeholder="Un pensiero finale sul libro..." class="w-full text-xs bg-white border border-stone-200 rounded-xl p-3" />
+            <button onclick="confirmFinishBook()" class="w-full bg-forest text-cream font-semibold text-sm py-3 rounded-full">Sposta in Archivio</button>
+          </div>
+        </div>
+      `;
+    };
+
+    window.confirmFinishBook = function() {
+      const r1 = Math.max(1, Math.min(5, parseInt(document.getElementById('fin-r1').value || 5, 10)));
+      const r2 = Math.max(1, Math.min(5, parseInt(document.getElementById('fin-r2').value || 5, 10)));
+      const comment = document.getElementById('fin-comment').value.trim();
+      state.archive.unshift({
+        id: 'a_' + Date.now(),
+        title: state.currentBook.title,
+        author: state.currentBook.author,
+        ratings: [r1, r2],
+        comment
+      });
+      closeModal();
+      if (state.upcomingBooks.length > 0) {
+        promoteUpcoming(0);
+      } else {
+        state.members[0].progress = 0;
+        state.members[1].progress = 0;
+        saveState();
+        showToast('Libro salvato in archivio!');
+      }
+    };
+
+    window.addNote = function() {
+      const text = document.getElementById('note-text').value.trim();
+      const point = Math.max(1, parseInt(document.getElementById('note-point').value || 1, 10));
+      if (!text) return showToast('Scrivi prima qualcosa!');
+      const now = new Date();
+      const timeStr = now.toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' });
+      state.notes.push({
+        id: 'n_' + Date.now(),
+        authorIdx: activeUserIdx,
+        point,
+        text,
+        createdAt: `Oggi, ${timeStr}`
+      });
+      saveState();
+      showToast('Nota pubblicata!');
+    };
+
+    window.toggleRsvp = function(idx) {
+      state.meeting.rsvp[idx] = !state.meeting.rsvp[idx];
+      saveState();
+    };
+
+    window.openEditMeetingModal = function() {
+      const m = state.meeting;
+      document.getElementById('modal-root').innerHTML = `
+        <div onclick="closeModal()" class="fixed inset-0 bg-black/40 z-40 flex items-end justify-center">
+          <div onclick="event.stopPropagation()" class="sheet-enter bg-cream w-full max-w-md rounded-t-3xl p-5 pb-8 shadow-2xl space-y-3">
+            <div class="w-10 h-1 bg-stone-300 rounded-full mx-auto"></div>
+            <h3 class="font-serif text-lg font-bold text-forest">Dettagli prossimo incontro</h3>
+            <input id="mt-date" type="text" value="${escapeHtml(m.date)}" class="w-full text-xs bg-white border border-stone-200 rounded-xl p-3" />
+            <input id="mt-place" type="text" value="${escapeHtml(m.place)}" class="w-full text-xs bg-white border border-stone-200 rounded-xl p-3" />
+            <input id="mt-topic" type="text" value="${escapeHtml(m.topic)}" class="w-full text-xs bg-white border border-stone-200 rounded-xl p-3" />
+            <button onclick="saveMeetingModal()" class="w-full bg-forest text-cream font-semibold text-sm py-3 rounded-full">Salva incontro</button>
+          </div>
+        </div>
+      `;
+    };
+
+    window.saveMeetingModal = function() {
+      state.meeting.date = document.getElementById('mt-date').value.trim();
+      state.meeting.place = document.getElementById('mt-place').value.trim();
+      state.meeting.topic = document.getElementById('mt-topic').value.trim();
+      closeModal();
+      saveState();
+      showToast('Incontro aggiornato!');
+    };
+
+    window.openFirebaseModal = function() {
+      const savedCfg = localStorage.getItem(FB_CONFIG_KEY) || '';
+      const savedRoom = localStorage.getItem(FB_ROOM_KEY) || 'sara-e-marco';
+      document.getElementById('modal-root').innerHTML = `
+        <div onclick="closeModal()" class="fixed inset-0 bg-black/40 z-40 flex items-end justify-center">
+          <div onclick="event.stopPropagation()" class="sheet-enter bg-cream w-full max-w-md rounded-t-3xl p-5 pb-8 shadow-2xl space-y-3 max-h-[90vh] overflow-y-auto">
+            <div class="w-10 h-1 bg-stone-300 rounded-full mx-auto"></div>
+            <h3 class="font-serif text-lg font-bold text-forest">Nomi & Sincronizzazione Live</h3>
+
+            <div class="grid grid-cols-2 gap-2">
+              <div>
+                <label class="text-[11px] font-semibold text-muted">Lettore 1</label>
+                <input id="set-u1" type="text" value="${escapeHtml(state.members[0].name)}" class="w-full text-xs bg-white border border-stone-200 rounded-xl p-2.5 mt-1" />
+              </div>
+              <div>
+                <label class="text-[11px] font-semibold text-muted">Lettore 2</label>
+                <input id="set-u2" type="text" value="${escapeHtml(state.members[1].name)}" class="w-full text-xs bg-white border border-stone-200 rounded-xl p-2.5 mt-1" />
+              </div>
+            </div>
+
+            <div>
+              <label class="text-[11px] font-semibold text-muted">Nome del Book Club</label>
+              <input id="set-club" type="text" value="${escapeHtml(state.clubName)}" class="w-full text-xs bg-white border border-stone-200 rounded-xl p-2.5 mt-1" />
+            </div>
+
+            <div class="pt-2 border-t border-stone-200 space-y-2">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-bold text-forest">Firebase Live Sync (tipo WhatsApp)</span>
+                <span class="text-[10px] px-2 py-0.5 rounded-full ${isLive ? 'bg-emerald-100 text-emerald-800' : 'bg-stone-200 text-stone-600'}">${isLive ? 'Connesso' : 'Non attivo'}</span>
+              </div>
+              <p class="text-[11px] text-muted leading-relaxed">Incolla qui sotto il blocco <code>firebaseConfig</code> copiato dalla console Firebase e scegli lo stesso ID Stanza su entrambi gli iPhone.</p>
+              <input id="fb-room" type="text" value="${escapeHtml(savedRoom)}" placeholder="ID Stanza (es. sara-e-marco)" class="w-full text-xs bg-white border border-stone-200 rounded-xl p-2.5" />
+              <textarea id="fb-cfg" rows="4" placeholder='{"apiKey": "...", "projectId": "...", ...}' class="w-full font-mono text-[11px] bg-white border border-stone-200 rounded-xl p-2.5">${escapeHtml(savedCfg)}</textarea>
+            </div>
+
+            <div class="flex gap-2 pt-1">
+              <button onclick="saveSettingsAndConnect()" class="flex-1 bg-forest text-cream font-semibold text-xs py-3 rounded-full">Salva e Connetti Live</button>
+              ${isLive ? `<button onclick="disconnectFirebase()" class="px-4 bg-stone-200 text-stone-700 font-semibold text-xs py-3 rounded-full">Scollega</button>` : ''}
+            </div>
+          </div>
+        </div>
+      `;
+    };
+
+    window.saveSettingsAndConnect = async function() {
+      state.members[0].name = document.getElementById('set-u1').value.trim() || 'Sara';
+      state.members[1].name = document.getElementById('set-u2').value.trim() || 'Marco';
+      state.clubName = document.getElementById('set-club').value.trim() || 'IL CLUB DELLE PAGINE';
+
+      const rawCfg = document.getElementById('fb-cfg').value.trim();
+      const room = document.getElementById('fb-room').value.trim() || 'sara-e-marco';
+      closeModal();
+      await saveState();
+
+      if (rawCfg) {
+        const parsed = parseFirebaseConfig(rawCfg);
+        if (parsed && parsed.projectId) {
+          await connectFirebase(parsed, room);
+          showToast('Connessione Live avviata!');
+        } else {
+          showToast('Formato firebaseConfig non valido');
+        }
+      } else {
+        showToast('Impostazioni salvate!');
+      }
+    };
+
+    window.disconnectFirebase = function() {
+      if (unsubscribeSnapshot) unsubscribeSnapshot();
+      localStorage.removeItem(FB_CONFIG_KEY);
+      isLive = false;
+      updateSyncBadge();
+      closeModal();
+      showToast('Modalità locale ripristinata');
+    };
+
+    window.shareSyncLink = function() {
+      const encoded = btoa(unescape(encodeURIComponent(JSON.stringify(state))));
+      const url = `${window.location.origin}${window.location.pathname}#sync=${encoded}`;
+      if (navigator.share) {
+        navigator.share({ title: state.clubName, text: 'Aggiornamento dal nostro Book Club!', url }).catch(() => {});
+      } else if (navigator.clipboard) {
+        navigator.clipboard.writeText(url);
+        showToast('Link di sincronizzazione copiato!');
+      }
+    };
+
+    window.closeModal = function() {
+      document.getElementById('modal-root').innerHTML = '';
+    };
+
+    // Avvio iniziale
+    render();
+    const autoCfg = localStorage.getItem(FB_CONFIG_KEY);
+    const autoRoom = localStorage.getItem(FB_ROOM_KEY);
+    if (autoCfg) {
+      try {
+        connectFirebase(JSON.parse(autoCfg), autoRoom || 'sara-e-marco');
+      } catch (_) {}
+    }
+  </script>
+</body>
+</html>
