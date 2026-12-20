@@ -187,9 +187,22 @@
           synopsis: 'Un affascinante viaggio alla scoperta di come gli alberi comunicano, si aiutano e vivono in comunità nel bosco.',
           when: 'Prossimo',
           proposedBy: 'Sara',
+          proposedByIdx: 0,
           unit: 'capitoli',
           total: 36,
           coverColor: '#2D5A3C'
+        },
+        {
+          id: 'u3',
+          title: 'La canzone di Achille',
+          author: 'Madeline Miller',
+          synopsis: 'Una rilettura poetica e toccante dell’Iliade attraverso lo sguardo di Patroclo e il suo legame con Achille.',
+          when: 'In coda',
+          proposedBy: 'Sara',
+          proposedByIdx: 0,
+          unit: 'capitoli',
+          total: 33,
+          coverColor: '#3D405B'
         },
         {
           id: 'u2',
@@ -198,9 +211,22 @@
           synopsis: 'La commovente storia di Amerigo, inviato nel dopoguerra dal Sud al Nord Italia su un treno della solidarietà.',
           when: 'A seguire',
           proposedBy: 'Marco',
+          proposedByIdx: 1,
           unit: 'capitoli',
           total: 28,
           coverColor: '#6B4423'
+        },
+        {
+          id: 'u4',
+          title: 'Stoner',
+          author: 'John Williams',
+          synopsis: 'Il ritratto silenzioso e indimenticabile di un professore universitario e del suo amore assoluto per la letteratura.',
+          when: 'In coda',
+          proposedBy: 'Marco',
+          proposedByIdx: 1,
+          unit: 'capitoli',
+          total: 17,
+          coverColor: '#283618'
         }
       ],
       notes: [
@@ -239,6 +265,7 @@
     let currentTab = 'home';
     let activeUserIdx = parseInt(localStorage.getItem(ACTIVE_USER_KEY) || '0', 10);
     if (activeUserIdx !== 0 && activeUserIdx !== 1) activeUserIdx = 0;
+    let expandedProposals = { 0: true, 1: false };
 
     let state = loadLocalState();
     let db = null;
@@ -384,6 +411,11 @@
       render();
     };
 
+    window.toggleProposalAccordion = function(memberIdx) {
+      expandedProposals[memberIdx] = !expandedProposals[memberIdx];
+      render();
+    };
+
     window.quickIncrement = function(memberIdx, e) {
       if (e) e.stopPropagation();
       const max = state.currentBook.total || 1;
@@ -442,34 +474,76 @@
       const p1 = pct(m1.progress, b.total);
       const uShort = unitLabelShort();
 
-      const upcomingHtml = state.upcomingBooks.map((item, idx) => `
-        <div class="bg-white rounded-2xl p-3.5 border border-stone-200/80 shadow-xs flex gap-3.5 items-start">
-          <div class="w-14 h-20 rounded-lg shrink-0 flex flex-col justify-between p-2 text-white shadow-sm" style="background:${item.coverColor || '#2B5042'}">
-            <span class="text-[8px] uppercase tracking-wider opacity-80 leading-tight line-clamp-2">${escapeHtml(item.author)}</span>
-            <span class="font-serif text-[10px] font-bold leading-tight line-clamp-3">${escapeHtml(item.title)}</span>
-          </div>
-          <div class="flex-1 min-w-0">
-            <div class="flex items-start justify-between gap-2">
-              <div>
-                <h3 class="font-semibold text-sm text-ink leading-snug">${escapeHtml(item.title)}</h3>
-                <p class="text-xs text-muted">${escapeHtml(item.author)}</p>
+      const accordionsHtml = state.members.map((member, mIdx) => {
+        const isOpen = !!expandedProposals[mIdx];
+        const memberBooks = state.upcomingBooks
+          .map((item, globalIdx) => ({ item, globalIdx }))
+          .filter(({ item }) => item.proposedByIdx === mIdx || item.proposedBy === member.name);
+        const avatarBg = mIdx === 0 ? '#1E3A2F' : '#C86D51';
+        const initials = escapeHtml((member.name || '?').slice(0, 2).toUpperCase());
+
+        const booksHtml = memberBooks.length > 0
+          ? memberBooks.map(({ item, globalIdx }) => `
+              <div class="bg-cream/70 rounded-xl p-3 border border-stone-200/70 flex gap-3 items-start">
+                <div class="w-12 h-16 rounded-lg shrink-0 flex flex-col justify-between p-1.5 text-white shadow-xs" style="background:${item.coverColor || '#2B5042'}">
+                  <span class="text-[7px] uppercase tracking-wider opacity-80 leading-tight line-clamp-2">${escapeHtml(item.author)}</span>
+                  <span class="font-serif text-[9px] font-bold leading-tight line-clamp-3">${escapeHtml(item.title)}</span>
+                </div>
+                <div class="flex-1 min-w-0">
+                  <div class="flex items-start justify-between gap-2">
+                    <div class="min-w-0">
+                      <h4 class="font-semibold text-sm text-ink leading-snug">${escapeHtml(item.title)}</h4>
+                      <p class="text-[11px] text-muted">${escapeHtml(item.author)}</p>
+                    </div>
+                    <button onclick="removeUpcoming('${item.id}')" class="text-stone-300 hover:text-red-500 p-1 -mr-1 shrink-0" title="Rimuovi">
+                      <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+                    </button>
+                  </div>
+                  <p class="text-xs text-stone-600 mt-1 leading-relaxed">${escapeHtml(item.synopsis)}</p>
+                  <div class="flex items-center justify-between mt-2 pt-2 border-t border-stone-200/60">
+                    <span class="text-[10px] font-medium bg-white text-forest px-2 py-0.5 rounded-full border border-stone-200/70">
+                      ${escapeHtml(item.when || 'In coda')} • ${item.total || 20} ${escapeHtml(item.unit || 'capitoli')}
+                    </span>
+                    <button onclick="promoteUpcoming(${globalIdx})" class="text-[11px] font-semibold text-terracotta hover:underline">
+                      Inizia ora →
+                    </button>
+                  </div>
+                </div>
               </div>
-              <button onclick="removeUpcoming('${item.id}')" class="text-stone-300 hover:text-red-500 p-1 -mr-1" title="Rimuovi">
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
-              </button>
-            </div>
-            <p class="text-xs text-stone-600 mt-1.5 leading-relaxed">${escapeHtml(item.synopsis)}</p>
-            <div class="flex items-center justify-between mt-2.5 pt-2 border-t border-stone-100">
-              <span class="text-[11px] font-medium bg-sand text-forest px-2.5 py-0.5 rounded-full">
-                ${escapeHtml(item.when)} • Scelta di ${escapeHtml(item.proposedBy)}
-              </span>
-              <button onclick="promoteUpcoming(${idx})" class="text-[11px] font-semibold text-terracotta hover:underline">
-                Inizia ora →
-              </button>
-            </div>
+            `).join('')
+          : `<p class="text-xs text-muted text-center py-3">Nessun libro ancora proposto da ${escapeHtml(member.name)}.</p>`;
+
+        return `
+          <div class="bg-white rounded-2xl border border-stone-200/80 shadow-xs overflow-hidden">
+            <button onclick="toggleProposalAccordion(${mIdx})" class="w-full px-3.5 py-3 flex items-center justify-between gap-3 text-left hover:bg-sand/40 transition">
+              <div class="flex items-center gap-3 min-w-0">
+                <div class="w-9 h-9 rounded-full text-white font-bold text-xs flex items-center justify-center shrink-0 shadow-2xs" style="background:${avatarBg}">${initials}</div>
+                <div class="min-w-0">
+                  <div class="text-sm font-semibold text-ink truncate">Proposte di ${escapeHtml(member.name)}</div>
+                  <div class="text-[11px] text-muted">${isOpen ? 'Tocca per chiudere' : 'Tocca per vedere i libri'}</div>
+                </div>
+              </div>
+              <div class="flex items-center gap-2 shrink-0">
+                <span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full ${mIdx === 0 ? 'bg-forest/10 text-forest' : 'bg-terracotta/15 text-terracotta'}">
+                  ${memberBooks.length} ${memberBooks.length === 1 ? 'libro' : 'libri'}
+                </span>
+                <svg class="w-4 h-4 text-muted transition-transform duration-200 ${isOpen ? 'rotate-180' : ''}" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+                </svg>
+              </div>
+            </button>
+
+            ${isOpen ? `
+              <div class="px-3.5 pb-3.5 pt-2 border-t border-stone-100 space-y-2.5">
+                ${booksHtml}
+                <button onclick="openAddUpcomingModal(${mIdx})" class="w-full py-2 px-3 rounded-xl border border-dashed border-stone-300 text-xs font-semibold text-forest hover:bg-sand/60 active:scale-[0.99] transition">
+                  + Aggiungi proposta di ${escapeHtml(member.name)}
+                </button>
+              </div>
+            ` : ''}
           </div>
-        </div>
-      `).join('');
+        `;
+      }).join('');
 
       return `
         <!-- CARD LIBRO ATTUALE IN ALTO -->
@@ -534,16 +608,16 @@
               </button>
             </div>
           </div>
-        </section>
-
-        <!-- PROSSIME LETTURE CON BREVE SINOSSI -->
+        <!-- PROSSIME LETTURE CON MENU A TENDINA PER LETTORE -->
         <section class="space-y-2.5">
           <div class="flex items-center justify-between">
             <h2 class="text-xs font-bold tracking-wider uppercase text-forest">Prossime letture in programma</h2>
-            <button onclick="openAddUpcomingModal()" class="text-xs font-semibold text-terracotta hover:underline">+ Aggiungi libro</button>
+            <button onclick="openAddUpcomingModal(${activeUserIdx})" class="text-xs font-semibold text-terracotta hover:underline">+ Aggiungi libro</button>
           </div>
 
-          ${upcomingHtml || `<div class="bg-white rounded-2xl p-5 text-center border border-dashed border-stone-300 text-xs text-muted">Nessun libro in coda. Aggiungete il prossimo titolo da leggere insieme!</div>`}
+          <div class="space-y-2.5">
+            ${accordionsHtml}
+          </div>
         </section>
 
         <!-- MEMBRI DEL CLUB (2 PERSONE) + CONDIVIDI STATO -->
@@ -720,21 +794,18 @@
       el.value = next;
       syncNumberInput(next, total);
     };
-
-    window.saveProgressModal = function(memberIdx) {
-      const val = parseInt(document.getElementById('prog-number').value || 0, 10);
-      state.members[memberIdx].progress = Math.max(0, Math.min(state.currentBook.total, val));
-      closeModal();
-      saveState();
-      showToast('Avanzamento aggiornato!');
-    };
-
-    window.openAddUpcomingModal = function() {
+    window.openAddUpcomingModal = function(preselectedIdx) {
+      const targetIdx = (preselectedIdx === 0 || preselectedIdx === 1) ? preselectedIdx : activeUserIdx;
+      const targetName = state.members[targetIdx]?.name || state.members[0].name;
       document.getElementById('modal-root').innerHTML = `
         <div onclick="closeModal()" class="fixed inset-0 bg-black/40 z-40 flex items-end justify-center">
           <div onclick="event.stopPropagation()" class="sheet-enter bg-cream w-full max-w-md rounded-t-3xl p-5 pb-8 shadow-2xl space-y-3">
             <div class="w-10 h-1 bg-stone-300 rounded-full mx-auto"></div>
-            <h3 class="font-serif text-lg font-bold text-forest">Proponi prossima lettura</h3>
+            <h3 class="font-serif text-lg font-bold text-forest">Nuova proposta di ${escapeHtml(targetName)}</h3>
+            <select id="up-proposer" class="w-full text-xs bg-white border border-stone-200 rounded-xl p-2.5 font-medium text-forest">
+              <option value="0" ${targetIdx === 0 ? 'selected' : ''}>Proposta da: ${escapeHtml(state.members[0].name)}</option>
+              <option value="1" ${targetIdx === 1 ? 'selected' : ''}>Proposta da: ${escapeHtml(state.members[1].name)}</option>
+            </select>
             <input id="up-title" type="text" placeholder="Titolo del libro" class="w-full text-xs bg-white border border-stone-200 rounded-xl p-3" />
             <input id="up-author" type="text" placeholder="Autore" class="w-full text-xs bg-white border border-stone-200 rounded-xl p-3" />
             <textarea id="up-synopsis" rows="3" placeholder="Breve sinossi (2 righe sul perché leggerlo)..." class="w-full text-xs bg-white border border-stone-200 rounded-xl p-3"></textarea>
@@ -759,6 +830,7 @@
       const unit = document.getElementById('up-unit').value;
       const total = Math.max(1, parseInt(document.getElementById('up-total').value || 20, 10));
       const when = document.getElementById('up-when').value.trim() || 'In coda';
+      const propIdx = parseInt(document.getElementById('up-proposer').value || String(activeUserIdx), 10);
       if (!title) return showToast('Inserisci il titolo del libro');
 
       const colors = ['#2B5042', '#6B4423', '#3D405B', '#7F4F24', '#283618'];
@@ -768,14 +840,16 @@
         author,
         synopsis,
         when,
-        proposedBy: state.members[activeUserIdx].name,
+        proposedBy: state.members[propIdx].name,
+        proposedByIdx: propIdx,
         unit,
         total,
         coverColor: colors[state.upcomingBooks.length % colors.length]
       });
+      expandedProposals[propIdx] = true;
       closeModal();
       saveState();
-      showToast('Libro aggiunto alle prossime letture!');
+      showToast(`Libro aggiunto alle proposte di ${state.members[propIdx].name}!`);
     };
 
     window.removeUpcoming = function(id) {
