@@ -77,7 +77,7 @@ const BP='w-full bg-forest text-light font-semibold text-sm py-3.5 rounded-full 
 const B2='w-12 h-12 rounded-full bg-sand font-bold text-lg text-accent';
 const H3='font-serif text-lg font-bold text-accent';
 const SING={capitoli:'capitolo',pagine:'pagina'};
-const VERSION='1.3.0';
+const VERSION='1.3.1';
 
 const esc=s=>String(s??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
 const sod=d=>new Date(d.getFullYear(),d.getMonth(),d.getDate());
@@ -101,7 +101,7 @@ function normalize(s){
   return s;
 }
 
-let currentTab='home',activeUserIdx=+localStorage.getItem(ACTIVE)===1?1:0,openAcc={0:true,1:false};
+let currentTab='home',activeUserIdx=+localStorage.getItem(ACTIVE)===1?1:0,openAcc={0:false,1:false};
 let state;try{state=normalize(JSON.parse(localStorage.getItem(KEY)))}catch(e){state=normalize(null)}
 let db=null,isLive=false,pending=null;
 
@@ -138,6 +138,7 @@ function fmtTs(n){
   const d=new Date(n.ts),days=Math.round((sod(new Date())-sod(d))/864e5);
   return days===0?`Oggi, ${timeOf(d)}`:days===1?`Ieri, ${timeOf(d)}`:`${d.toLocaleDateString('it-IT',{day:'numeric',month:'short'})}, ${timeOf(d)}`;
 }
+function leadIdx(){const d=state.members[0].progress-state.members[1].progress;return d>0?0:d<0?1:-1}
 function leadText(){
   const [a,b]=state.members,diff=a.progress-b.progress,u=state.currentBook.unit;
   if(!diff)return'Siete perfettamente allineati 👏';
@@ -179,7 +180,7 @@ function renderHome(){
     return`<div onclick="openProgress(${i})" class="cursor-pointer bg-white/10 rounded-xl p-2.5 active:bg-white/20 transition"><div class="flex items-center justify-between mb-1"><span class="text-sm font-semibold truncate">${esc(m.name)}</span><button aria-label="Avanza di uno" onclick="inc(${i},event)" class="w-9 h-9 rounded-full text-lg font-bold flex items-center justify-center active:scale-90 shrink-0" style="background:${MC[i].bright};color:#1E3A2F">+</button></div><div class="text-xs text-light/90 mb-1.5">${u} ${m.progress}/${b.total} • ${p}%</div><div class="w-full h-2.5 bg-white/20 rounded-full overflow-hidden"><div class="h-full rounded-full transition-all duration-300" style="width:${p}%;background:${MC[i].bright}"></div></div></div>`};
   const acc=[0,1].map(i=>{
     const list=state.upcomingBooks.filter(x=>x.proposedIdx===i),open=!!openAcc[i];
-    const books=list.map(x=>`<div class="bg-cream rounded-xl p-3 border border-stone-200/70 flex gap-3"><div class="w-12 h-16 rounded-lg shrink-0 flex flex-col justify-between p-1.5 text-white" style="background:${x.coverColor||'#2B5042'}"><span class="text-[7px] uppercase opacity-80 leading-tight line-clamp-2">${esc(x.author)}</span><span class="font-serif text-[9px] font-bold leading-tight line-clamp-2">${esc(x.title)}</span></div><div class="flex-1 min-w-0"><div class="flex items-start justify-between gap-1"><div class="min-w-0"><h4 class="font-semibold text-sm leading-snug truncate">${esc(x.title)}</h4><p class="text-xs text-muted">${esc(x.author)}</p></div><button aria-label="Rimuovi" onclick="removeUp('${x.id}')" class="w-9 h-9 -mt-1 -mr-1.5 text-stone-400 text-lg shrink-0">✕</button></div><p class="text-xs text-stone-600 mt-1 leading-relaxed">${esc(x.synopsis)}</p>${interestRow(x)}<div class="flex items-center justify-between mt-1.5 pt-1.5 border-t border-stone-200/60"><span class="text-[11px] text-muted">${esc(x.when)} • ${x.total} ${x.unit}</span><button onclick="askStart('${x.id}')" class="text-xs font-semibold py-2 pl-2" style="color:#8FD0AC">Inizia ora →</button></div></div></div>`).join('');
+    const books=list.map(x=>`<div class="bg-cream rounded-xl p-3 border border-stone-200/70 flex gap-3"><div class="w-12 h-16 rounded-lg shrink-0 flex flex-col justify-between p-1.5 text-white" style="background:${x.coverColor||'#2B5042'}"><span class="text-[7px] uppercase opacity-80 leading-tight line-clamp-2">${esc(x.author)}</span><span class="font-serif text-[9px] font-bold leading-tight line-clamp-2">${esc(x.title)}</span></div><div class="flex-1 min-w-0"><div class="flex items-start justify-between gap-1"><div class="min-w-0"><h4 class="font-semibold text-sm leading-snug truncate">${esc(x.title)}</h4><p class="text-xs text-muted">${esc(x.author)}</p></div><button aria-label="Rimuovi" onclick="removeUp('${x.id}')" class="w-9 h-9 -mt-1 -mr-1.5 text-stone-400 text-lg shrink-0">✕</button></div><p class="text-xs text-stone-600 mt-1 leading-relaxed">${esc(x.synopsis)}</p>${interestRow(x)}<div class="flex items-center justify-between mt-1.5 pt-1.5 border-t border-stone-200/60"><span class="text-[11px] text-muted">${x.total} ${x.unit}</span><button onclick="askStart('${x.id}')" class="text-xs font-semibold py-2 pl-2" style="color:#8FD0AC">Inizia ora →</button></div></div></div>`).join('');
     return`<div class="bg-surface rounded-2xl border border-stone-200/80 overflow-hidden"><button onclick="toggleAcc(${i})" class="w-full p-3.5 flex items-center justify-between text-left active:bg-sand/50"><div class="flex items-center gap-3 min-w-0">${av(i,36)}<div class="min-w-0"><span class="block text-sm font-semibold truncate">Proposte di ${esc(state.members[i].name)}</span><span class="block text-xs text-muted">${list.length} ${list.length===1?'libro':'libri'}</span></div></div><svg class="w-5 h-5 text-accent shrink-0 transition-transform ${open?'rotate-180':''}" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg></button>${open?`<div class="px-3.5 pb-3.5 pt-2 space-y-2.5 border-t border-stone-100">${books||`<p class="text-xs text-muted text-center py-2">Nessuna proposta.</p>`}<button onclick="openAdd(${i})" class="w-full py-3 text-xs font-semibold text-accent bg-sand/70 rounded-xl border border-dashed border-stone-300">+ Aggiungi proposta di ${esc(state.members[i].name)}</button></div>`:''}</div>`}).join('');
   const ln=state.notes[state.notes.length-1];
   const lnHtml=ln?(()=>{const a=ln.authorIdx===1?1:0,sp=a!==activeUserIdx&&ln.point>me.progress;return`<button onclick="switchTab('notes')" class="w-full text-left bg-surface rounded-2xl p-3 border border-stone-200/80 active:scale-95 transition"><p class="text-[10px] font-bold uppercase tracking-wider text-muted">Ultima nota • ${esc(state.members[a].name)}</p><p class="text-sm mt-1 line-clamp-2 ${sp?'text-muted':'text-stone-700'}">${sp?`🔒 Nota al ${u} ${ln.point}: la leggerai quando ci arrivi`:esc(ln.text)}</p></button>`})():'';
@@ -198,7 +199,7 @@ function renderHome(){
       <div class="flex gap-2"><button onclick="switchTab('notes')" class="flex-1 bg-surface border border-stone-200 text-accent text-sm font-semibold py-2.5 rounded-full active:scale-95 transition">Note (${state.notes.length})</button><button onclick="finishBook()" class="flex-1 bg-forest text-light text-sm font-semibold py-2.5 rounded-full active:scale-95 transition">Finito ✓</button></div>
     </div>
   </section>
-  <div class="bg-surface rounded-2xl p-3 border border-stone-200/80"><p class="text-[10px] font-bold uppercase tracking-wider text-muted">Ritmo di lettura</p><p class="text-sm font-semibold text-accent mt-1">${esc(leadText())}</p></div>
+  <div class="bg-surface rounded-2xl p-3 border border-stone-200/80"><p class="text-[10px] font-bold uppercase tracking-wider text-muted">Ritmo di lettura</p><p class="text-sm font-semibold mt-1" style="color:${leadIdx()<0?'#8FD0AC':MC[leadIdx()].text}">${esc(leadText())}</p></div>
   ${lnHtml}
   <section class="space-y-2.5">
     <div class="flex items-center justify-between"><h2 class="text-xs font-bold tracking-wider uppercase text-accent">Prossime letture</h2><button onclick="openAdd(${activeUserIdx})" class="text-xs font-semibold py-2 pl-3" style="color:#8FD0AC">+ Aggiungi libro</button></div>
@@ -245,11 +246,11 @@ W.pl=()=>{const s=$('sl');$('pl').textContent=`${U()} ${s.value}/${s.max} (${pct
 W.step=d=>{$('sl').value=+$('sl').value+d;pl()};
 W.saveProg=i=>{state.members[i].progress=+$('sl').value;closeModal();saveState();toast('Avanzamento aggiornato!')};
 
-W.openAdd=i=>sheet(`<h3 class="${H3}">Proposta di ${esc(state.members[i].name)}</h3><input id="up-t" placeholder="Titolo del libro" class="${F}"/><input id="up-a" placeholder="Autore" class="${F}"/><textarea id="up-s" rows="3" placeholder="Perché leggerlo (2 righe)" class="${F}"></textarea><div class="grid grid-cols-3 gap-2"><select id="up-u" class="${F}"><option value="capitoli">Capitoli</option><option value="pagine">Pagine</option></select><input id="up-n" type="number" min="1" value="20" class="${F}"/><input id="up-w" value="Prossimo" class="${F}"/></div><button onclick="saveAdd(${i})" class="${BP}">Aggiungi alla lista</button>`);
+W.openAdd=i=>sheet(`<h3 class="${H3}" style="color:${MC[i].text}">Proposta di ${esc(state.members[i].name)}</h3><input id="up-t" placeholder="Titolo del libro" class="${F}"/><input id="up-a" placeholder="Autore" class="${F}"/><textarea id="up-s" rows="3" placeholder="Perché leggerlo (2 righe)" class="${F}"></textarea><div class="grid grid-cols-2 gap-2"><select id="up-u" onchange="document.getElementById('up-n').value=this.value==='pagine'?300:20" class="${F}"><option value="pagine">Pagine</option><option value="capitoli">Capitoli</option></select><input id="up-n" type="number" inputmode="numeric" min="1" value="300" class="${F}"/></div><button onclick="saveAdd(${i})" class="${BP}" style="background:${MC[i].solid};color:${MC[i].on}">Aggiungi alla lista</button>`);
 W.saveAdd=i=>{
   const title=$('up-t').value.trim();if(!title)return toast('Inserisci il titolo del libro');
   const cols=['#2B5042','#6B4423','#3D405B','#7F4F24','#283618'];
-  state.upcomingBooks.push({id:'u_'+Date.now(),title,author:$('up-a').value.trim()||'Autore sconosciuto',synopsis:$('up-s').value.trim()||'Nessuna sinossi inserita.',when:$('up-w').value.trim()||'In coda',proposedIdx:i,unit:$('up-u').value,total:Math.max(1,+$('up-n').value||20),coverColor:cols[state.upcomingBooks.length%cols.length]});
+  state.upcomingBooks.push({id:'u_'+Date.now(),title,author:$('up-a').value.trim()||'Autore sconosciuto',synopsis:$('up-s').value.trim()||'Nessuna sinossi inserita.',when:'',proposedIdx:i,unit:$('up-u').value,total:Math.max(1,+$('up-n').value||300),coverColor:cols[state.upcomingBooks.length%cols.length]});
   openAcc[i]=true;closeModal();saveState();toast('Libro aggiunto!');
 };
 W.removeUp=id=>{const x=state.upcomingBooks.find(b=>b.id===id);x&&ask('Rimuovere il libro?',`"${x.title}" sarà tolto dalle proposte.`,'Rimuovi',()=>{state.upcomingBooks=state.upcomingBooks.filter(b=>b.id!==id);saveState()})};
@@ -265,7 +266,7 @@ W.askStart=id=>{
   ask(`Iniziare "${c.title}"?`,`"${state.currentBook.title}" andrà in archivio senza voti, insieme alle sue note.`,'Inizia',()=>{archiveCurrent([0,0],'');startBook(idx);saveState();toast(`Iniziato "${c.title}"!`)});
 };
 
-W.openEditBook=()=>{const b=state.currentBook;sheet(`<h3 class="${H3}">Modifica libro attuale</h3><input id="eb-t" value="${esc(b.title)}" class="${F}"/><input id="eb-a" value="${esc(b.author)}" class="${F}"/><div class="grid grid-cols-2 gap-2"><select id="eb-u" class="${F}"><option value="capitoli" ${b.unit==='capitoli'?'selected':''}>A capitoli</option><option value="pagine" ${b.unit==='pagine'?'selected':''}>A pagine</option></select><input id="eb-n" type="number" min="1" value="${b.total}" class="${F}"/></div><input id="eb-g" value="${esc(b.goal)}" placeholder="Obiettivo (es. Cap. 16 entro domenica)" class="${F}"/><button onclick="saveBook()" class="${BP}">Salva modifiche</button>`)};
+W.openEditBook=()=>{const b=state.currentBook;sheet(`<h3 class="${H3}">Modifica libro attuale</h3><input id="eb-t" value="${esc(b.title)}" class="${F}"/><input id="eb-a" value="${esc(b.author)}" class="${F}"/><div class="grid grid-cols-2 gap-2"><select id="eb-u" class="${F}"><option value="pagine" ${b.unit==='pagine'?'selected':''}>A pagine</option><option value="capitoli" ${b.unit==='capitoli'?'selected':''}>A capitoli</option></select><input id="eb-n" type="number" min="1" value="${b.total}" class="${F}"/></div><input id="eb-g" value="${esc(b.goal)}" placeholder="Obiettivo (es. Cap. 16 entro domenica)" class="${F}"/><button onclick="saveBook()" class="${BP}">Salva modifiche</button>`)};
 W.saveBook=()=>{
   const b=state.currentBook;b.title=$('eb-t').value.trim()||b.title;b.author=$('eb-a').value.trim()||b.author;b.unit=$('eb-u').value;b.total=Math.max(1,+$('eb-n').value||20);b.goal=$('eb-g').value.trim();
   state.members.forEach(m=>m.progress=Math.min(m.progress,b.total));closeModal();saveState();toast('Libro aggiornato!');
