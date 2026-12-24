@@ -77,7 +77,7 @@ const BP='w-full bg-forest text-light font-semibold text-sm py-3.5 rounded-full 
 const B2='w-12 h-12 rounded-full bg-sand font-bold text-lg text-accent';
 const H3='font-serif text-lg font-bold text-accent';
 const SING={capitoli:'capitolo',pagine:'pagina'};
-const VERSION='1.2.2';
+const VERSION='1.3.0';
 
 const esc=s=>String(s??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
 const sod=d=>new Date(d.getFullYear(),d.getMonth(),d.getDate());
@@ -289,7 +289,7 @@ W.toggleInt=id=>{const x=state.upcomingBooks.find(b=>b.id===id);if(!x)return;x.i
 W.delArch=id=>{const a=state.archive.find(x=>x.id===id);a&&ask("Eliminare dall'archivio?",`"${a.title}" sarà rimosso con le sue note.`,'Elimina',()=>{state.archive=state.archive.filter(x=>x.id!==id);saveState();toast('Libro eliminato')})};
 W.retryLive=()=>{closeModal();toast('Riconnessione...');connect()};
 W.delNote=id=>ask('Eliminare la nota?','La nota sarà rimossa per entrambi.','Elimina',()=>{state.notes=state.notes.filter(n=>n.id!==id);saveState();toast('Nota eliminata')});
-W.openSettings=()=>sheet(`<h3 class="${H3}">Impostazioni</h3><div class="grid grid-cols-2 gap-2">${[0,1].map(i=>`<div><label class="text-xs font-semibold block mb-1" style="color:${MC[i].text}">Lettore ${i+1}</label><input id="set-u${i}" value="${esc(state.members[i].name)}" class="${F}"/></div>`).join('')}</div><div><label class="text-xs font-semibold text-muted block mb-1">Nome del club</label><input id="set-c" value="${esc(state.clubName)}" class="${F}"/></div><p class="text-xs ${isLive?'text-emerald-300':'text-muted'}">Sincronizzazione Live: ${isLive?'connessa':'non attiva'+(lastErr?` (${esc(lastErr)})`:'')}</p>${isLive?'':`<button onclick="retryLive()" class="w-full bg-sand text-accent font-semibold text-sm py-3 rounded-full">Riprova connessione</button>`}<button onclick="saveSettings()" class="${BP}">Salva</button><p class="text-center text-[11px] text-muted">v${VERSION} · Made with ♥️ by Nad</p>`);
+W.openSettings=()=>sheet(`<h3 class="${H3}">Impostazioni</h3><div class="grid grid-cols-2 gap-2">${[0,1].map(i=>`<div><label class="text-xs font-semibold block mb-1" style="color:${MC[i].text}">Lettore ${i+1}</label><input id="set-u${i}" value="${esc(state.members[i].name)}" class="${F}"/></div>`).join('')}</div><div><label class="text-xs font-semibold text-muted block mb-1">Nome del club</label><input id="set-c" value="${esc(state.clubName)}" class="${F}"/></div><p class="text-xs ${isLive?'text-emerald-300':'text-muted'}">Sincronizzazione Live: ${isLive?'connessa':'non attiva'+(lastErr?` (${esc(lastErr)})`:'')}</p>${isLive?'':`<button onclick="retryLive()" class="w-full bg-sand text-accent font-semibold text-sm py-3 rounded-full">Riprova connessione</button>`}<button onclick="checkUpdate(true)" class="w-full bg-sand text-accent font-semibold text-sm py-3 rounded-full">Controlla aggiornamenti</button><button onclick="saveSettings()" class="${BP}">Salva</button><p class="text-center text-[11px] text-muted">v${VERSION} · Made with ♥️ by Nad</p>`);
 W.saveSettings=()=>{
   state.members[0].name=$('set-u0').value.trim()||'Nad';state.members[1].name=$('set-u1').value.trim()||'Manu';
   state.clubName=$('set-c').value.trim()||'IL CLUB DELLE PAGINE';closeModal();saveState();toast('Impostazioni salvate!');
@@ -298,7 +298,26 @@ W.saveSettings=()=>{
 // ---------- AVVIO ----------
 $('nav').innerHTML=NAV.map(([k,l,p])=>`<button onclick="switchTab('${k}')" id="nav-${k}"><svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="${p}"/></svg><span class="text-[11px]">${l}</span></button>`).join('');
 ['gesturestart','gesturechange','gestureend'].forEach(ev=>document.addEventListener(ev,e=>e.preventDefault()));
-addEventListener('online',()=>connect());
+// Aggiornamento automatico: confronta la versione online con questa e, se è più nuova, ricarica da sola
+async function checkUpdate(manual){
+  if(location.protocol==='file:')return;
+  try{
+    const r=await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'});
+    const m=(await r.text()).match(/const VERSION='(\d+\.\d+\.\d+)'/);
+    if(!m)return;
+    if(m[1]!==VERSION){
+      if(Date.now()-(+sessionStorage.getItem('upd')||0)<60000){manual&&toast('Aggiornamento v'+m[1]+' in arrivo, riprova tra un minuto');return}
+      sessionStorage.setItem('upd',String(Date.now()));
+      toast('Aggiornamento alla v'+m[1]+'...');
+      setTimeout(()=>location.replace(location.pathname+'?u='+Date.now()),700);
+    }else if(manual)toast('Sei aggiornato (v'+VERSION+')');
+  }catch(e){manual&&toast('Impossibile controllare ora')}
+}
+W.checkUpdate=checkUpdate;
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkUpdate()});
+addEventListener('pageshow',e=>{if(e.persisted)checkUpdate()});
+addEventListener('online',()=>{connect();checkUpdate()});
+checkUpdate();
 const vv=window.visualViewport;
 function kb(){const off=vv?Math.max(0,innerHeight-vv.height-vv.offsetTop):0;document.documentElement.style.setProperty('--kb',off+'px');document.body.classList.toggle('kb-open',off>80)}
 if(vv){vv.addEventListener('resize',kb);vv.addEventListener('scroll',kb)}
