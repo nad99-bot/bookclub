@@ -77,7 +77,7 @@ const BP='w-full bg-forest text-light font-semibold text-sm py-3.5 rounded-full 
 const B2='w-12 h-12 rounded-full bg-sand font-bold text-lg text-accent';
 const H3='font-serif text-lg font-bold text-accent';
 const SING={capitoli:'capitolo',pagine:'pagina'};
-const VERSION='1.3.1';
+const VERSION='1.4.0';
 
 const esc=s=>String(s??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
 const sod=d=>new Date(d.getFullYear(),d.getMonth(),d.getDate());
@@ -103,10 +103,11 @@ function normalize(s){
 
 let currentTab='home',activeUserIdx=+localStorage.getItem(ACTIVE)===1?1:0,openAcc={0:false,1:false};
 let state;try{state=normalize(JSON.parse(localStorage.getItem(KEY)))}catch(e){state=normalize(null)}
-let db=null,isLive=false,pending=null;
+let db=null,isLive=false,pending=null,pendingCover='';
 
 async function saveState(){
   localStorage.setItem(KEY,JSON.stringify(state));render();
+  if(JSON.stringify(state).length>850000)toast('Dati quasi al limite: rimuovi qualche copertina');
   if(isLive&&db){try{await setDoc(doc(db,'bookclubs',ROOM),{payload:JSON.stringify(state),updatedAt:Date.now()})}catch(e){toast('Errore sync Live: controlla le regole Firestore')}}
 }
 let unsub=null,lastErr='';
@@ -180,7 +181,7 @@ function renderHome(){
     return`<div onclick="openProgress(${i})" class="cursor-pointer bg-white/10 rounded-xl p-2.5 active:bg-white/20 transition"><div class="flex items-center justify-between mb-1"><span class="text-sm font-semibold truncate">${esc(m.name)}</span><button aria-label="Avanza di uno" onclick="inc(${i},event)" class="w-9 h-9 rounded-full text-lg font-bold flex items-center justify-center active:scale-90 shrink-0" style="background:${MC[i].bright};color:#1E3A2F">+</button></div><div class="text-xs text-light/90 mb-1.5">${u} ${m.progress}/${b.total} • ${p}%</div><div class="w-full h-2.5 bg-white/20 rounded-full overflow-hidden"><div class="h-full rounded-full transition-all duration-300" style="width:${p}%;background:${MC[i].bright}"></div></div></div>`};
   const acc=[0,1].map(i=>{
     const list=state.upcomingBooks.filter(x=>x.proposedIdx===i),open=!!openAcc[i];
-    const books=list.map(x=>`<div class="bg-cream rounded-xl p-3 border border-stone-200/70 flex gap-3"><div class="w-12 h-16 rounded-lg shrink-0 flex flex-col justify-between p-1.5 text-white" style="background:${x.coverColor||'#2B5042'}"><span class="text-[7px] uppercase opacity-80 leading-tight line-clamp-2">${esc(x.author)}</span><span class="font-serif text-[9px] font-bold leading-tight line-clamp-2">${esc(x.title)}</span></div><div class="flex-1 min-w-0"><div class="flex items-start justify-between gap-1"><div class="min-w-0"><h4 class="font-semibold text-sm leading-snug truncate">${esc(x.title)}</h4><p class="text-xs text-muted">${esc(x.author)}</p></div><button aria-label="Rimuovi" onclick="removeUp('${x.id}')" class="w-9 h-9 -mt-1 -mr-1.5 text-stone-400 text-lg shrink-0">✕</button></div><p class="text-xs text-stone-600 mt-1 leading-relaxed">${esc(x.synopsis)}</p>${interestRow(x)}<div class="flex items-center justify-between mt-1.5 pt-1.5 border-t border-stone-200/60"><span class="text-[11px] text-muted">${x.total} ${x.unit}</span><button onclick="askStart('${x.id}')" class="text-xs font-semibold py-2 pl-2" style="color:#8FD0AC">Inizia ora →</button></div></div></div>`).join('');
+    const books=list.map(x=>`<div class="bg-cream rounded-xl p-3 border border-stone-200/70 flex gap-3"><div onclick="setCover('${x.id}')" class="cursor-pointer w-14 h-20 rounded-lg shrink-0 flex flex-col justify-between p-1.5 text-white bg-cover bg-center" style="${x.img?`background-image:url('${x.img}')`:`background:${x.coverColor||'#2B5042'}`}">${x.img?'':`<span class="text-[7px] uppercase opacity-80 leading-tight line-clamp-2">${esc(x.author)}</span><span class="font-serif text-[9px] font-bold leading-tight line-clamp-3">${esc(x.title)}</span>`}</div><div class="flex-1 min-w-0"><div class="flex items-start justify-between gap-1"><div class="min-w-0"><h4 class="font-semibold text-sm leading-snug truncate">${esc(x.title)}</h4><p class="text-xs text-muted">${esc(x.author)}</p></div><button aria-label="Rimuovi" onclick="removeUp('${x.id}')" class="w-9 h-9 -mt-1 -mr-1.5 text-stone-400 text-lg shrink-0">✕</button></div><p class="text-xs text-stone-600 mt-1 leading-relaxed">${esc(x.synopsis)}</p>${interestRow(x)}<div class="flex items-center justify-between mt-1.5 pt-1.5 border-t border-stone-200/60"><span class="text-[11px] text-muted">${x.total} ${x.unit}</span><button onclick="askStart('${x.id}')" class="text-xs font-semibold py-2 pl-2" style="color:#8FD0AC">Inizia ora →</button></div></div></div>`).join('');
     return`<div class="bg-surface rounded-2xl border border-stone-200/80 overflow-hidden"><button onclick="toggleAcc(${i})" class="w-full p-3.5 flex items-center justify-between text-left active:bg-sand/50"><div class="flex items-center gap-3 min-w-0">${av(i,36)}<div class="min-w-0"><span class="block text-sm font-semibold truncate">Proposte di ${esc(state.members[i].name)}</span><span class="block text-xs text-muted">${list.length} ${list.length===1?'libro':'libri'}</span></div></div><svg class="w-5 h-5 text-accent shrink-0 transition-transform ${open?'rotate-180':''}" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg></button>${open?`<div class="px-3.5 pb-3.5 pt-2 space-y-2.5 border-t border-stone-100">${books||`<p class="text-xs text-muted text-center py-2">Nessuna proposta.</p>`}<button onclick="openAdd(${i})" class="w-full py-3 text-xs font-semibold text-accent bg-sand/70 rounded-xl border border-dashed border-stone-300">+ Aggiungi proposta di ${esc(state.members[i].name)}</button></div>`:''}</div>`}).join('');
   const ln=state.notes[state.notes.length-1];
   const lnHtml=ln?(()=>{const a=ln.authorIdx===1?1:0,sp=a!==activeUserIdx&&ln.point>me.progress;return`<button onclick="switchTab('notes')" class="w-full text-left bg-surface rounded-2xl p-3 border border-stone-200/80 active:scale-95 transition"><p class="text-[10px] font-bold uppercase tracking-wider text-muted">Ultima nota • ${esc(state.members[a].name)}</p><p class="text-sm mt-1 line-clamp-2 ${sp?'text-muted':'text-stone-700'}">${sp?`🔒 Nota al ${u} ${ln.point}: la leggerai quando ci arrivi`:esc(ln.text)}</p></button>`})():'';
@@ -189,7 +190,7 @@ function renderHome(){
     <div class="bg-forest text-light p-4 space-y-3.5">
       <div class="flex items-center justify-between"><span class="text-[10px] font-bold tracking-widest uppercase text-amber-200/90">In lettura adesso</span><button onclick="openEditBook()" class="text-xs text-light/80 underline py-1">Modifica libro</button></div>
       <div class="flex gap-3.5 items-center">
-        <div class="w-20 h-28 rounded-xl shrink-0 p-2.5 flex flex-col justify-between border border-white/15" style="background:linear-gradient(145deg,${b.coverColor||'#2B5042'},#142820)"><span class="text-[8px] uppercase tracking-wider text-light/75 leading-tight line-clamp-2">${esc(b.author)}</span><span class="font-serif text-xs font-bold leading-tight line-clamp-4">${esc(b.title)}</span></div>
+        <div onclick="setCover('cur')" class="cursor-pointer w-20 h-28 rounded-xl shrink-0 p-2.5 flex flex-col justify-between border border-white/15 bg-cover bg-center" style="${b.img?`background-image:url('${b.img}')`:`background:linear-gradient(145deg,${b.coverColor||'#2B5042'},#142820)`}">${b.img?'':`<span class="text-[8px] uppercase tracking-wider text-light/75 leading-tight line-clamp-2">${esc(b.author)}</span><span class="font-serif text-xs font-bold leading-tight line-clamp-4">${esc(b.title)}</span>`}</div>
         <div class="min-w-0"><h2 class="font-serif text-lg font-bold leading-snug text-white">${esc(b.title)}</h2><p class="text-xs text-light/75 mt-0.5">${esc(b.author)} • ${b.total} ${b.unit}</p></div>
       </div>
       <div class="grid grid-cols-2 gap-2.5">${prog(0)}${prog(1)}</div>
@@ -226,7 +227,7 @@ function renderNotes(){
 
 function renderArchive(){
   const items=state.archive.map(a=>{const r=a.ratings||[0,0],notes=a.notes||[];
-    return`<div class="bg-surface rounded-2xl p-3.5 border border-stone-200/80"><div class="flex items-start justify-between gap-2"><div class="min-w-0"><h3 class="font-serif font-bold text-sm">${esc(a.title)}</h3><p class="text-xs text-muted">${esc(a.author)}</p></div><div class="text-right text-xs font-semibold shrink-0">${[0,1].map(i=>`<div style="color:${MC[i].text}">${esc(state.members[i].name)}: ${'★'.repeat(r[i]||0)||'—'}</div>`).join('')}</div></div>${a.comment?`<p class="text-xs text-stone-600 mt-2 pt-2 border-t border-stone-100 italic">"${esc(a.comment)}"</p>`:''}${notes.length?`<details class="mt-2 pt-2 border-t border-stone-100"><summary class="text-xs font-semibold text-accent cursor-pointer py-1">Note (${notes.length})</summary><div class="space-y-2 mt-1">${notes.map(n=>`<p class="text-xs text-stone-700"><b style="color:${MC[n.authorIdx===1?1:0].text}">${esc(state.members[n.authorIdx===1?1:0].name)}</b> • ${U()} ${n.point}: ${esc(n.text)}</p>`).join('')}</div></details>`:''}<div class="flex justify-end mt-1"><button onclick="delArch('${a.id}')" class="text-xs font-semibold text-red-400 py-2">Elimina</button></div></div>`}).join('');
+    return`<div class="bg-surface rounded-2xl p-3.5 border border-stone-200/80"><div class="flex items-start justify-between gap-2"><div class="flex gap-3 min-w-0">${a.img?`<div class="w-10 h-14 rounded-md shrink-0 bg-cover bg-center" style="background-image:url('${a.img}')"></div>`:''}<div class="min-w-0"><h3 class="font-serif font-bold text-sm">${esc(a.title)}</h3><p class="text-xs text-muted">${esc(a.author)}</p></div></div><div class="text-right text-xs font-semibold shrink-0">${[0,1].map(i=>`<div style="color:${MC[i].text}">${esc(state.members[i].name)}: ${'★'.repeat(r[i]||0)||'—'}</div>`).join('')}</div></div>${a.comment?`<p class="text-xs text-stone-600 mt-2 pt-2 border-t border-stone-100 italic">"${esc(a.comment)}"</p>`:''}${notes.length?`<details class="mt-2 pt-2 border-t border-stone-100"><summary class="text-xs font-semibold text-accent cursor-pointer py-1">Note (${notes.length})</summary><div class="space-y-2 mt-1">${notes.map(n=>`<p class="text-xs text-stone-700"><b style="color:${MC[n.authorIdx===1?1:0].text}">${esc(state.members[n.authorIdx===1?1:0].name)}</b> • ${U()} ${n.point}: ${esc(n.text)}</p>`).join('')}</div></details>`:''}<div class="flex justify-end mt-1"><button onclick="delArch('${a.id}')" class="text-xs font-semibold text-red-400 py-2">Elimina</button></div></div>`}).join('');
   return`<section class="space-y-3"><h2 class="text-xs font-bold tracking-wider uppercase text-accent">Libri letti insieme (${state.archive.length})</h2>${items||'<p class="text-center text-sm text-muted py-6">Nessun libro ancora in archivio.</p>'}</section>`;
 }
 
@@ -246,19 +247,37 @@ W.pl=()=>{const s=$('sl');$('pl').textContent=`${U()} ${s.value}/${s.max} (${pct
 W.step=d=>{$('sl').value=+$('sl').value+d;pl()};
 W.saveProg=i=>{state.members[i].progress=+$('sl').value;closeModal();saveState();toast('Avanzamento aggiornato!')};
 
-W.openAdd=i=>sheet(`<h3 class="${H3}" style="color:${MC[i].text}">Proposta di ${esc(state.members[i].name)}</h3><input id="up-t" placeholder="Titolo del libro" class="${F}"/><input id="up-a" placeholder="Autore" class="${F}"/><textarea id="up-s" rows="3" placeholder="Perché leggerlo (2 righe)" class="${F}"></textarea><div class="grid grid-cols-2 gap-2"><select id="up-u" onchange="document.getElementById('up-n').value=this.value==='pagine'?300:20" class="${F}"><option value="pagine">Pagine</option><option value="capitoli">Capitoli</option></select><input id="up-n" type="number" inputmode="numeric" min="1" value="300" class="${F}"/></div><button onclick="saveAdd(${i})" class="${BP}" style="background:${MC[i].solid};color:${MC[i].on}">Aggiungi alla lista</button>`);
+function pickCover(cb){
+  const inp=document.createElement('input');inp.type='file';inp.accept='image/*';
+  inp.onchange=()=>{
+    const f=inp.files[0];if(!f)return;const img=new Image(),url=URL.createObjectURL(f);
+    img.onload=()=>{
+      const cw=240,ch=360,c=document.createElement('canvas');c.width=cw;c.height=ch;
+      const r=Math.max(cw/img.width,ch/img.height),w=img.width*r,h=img.height*r;
+      c.getContext('2d').drawImage(img,(cw-w)/2,(ch-h)/2,w,h);URL.revokeObjectURL(url);
+      cb(c.toDataURL('image/jpeg',0.65));
+    };
+    img.onerror=()=>toast('Immagine non leggibile');img.src=url;
+  };
+  inp.click();
+}
+const coverRow=(img,rm)=>`<div class="flex items-center gap-3"><div id="cv-prev" class="w-12 h-16 rounded-lg bg-surface border border-stone-200 shrink-0" style="${img?`background:url('${img}') center/cover`:''}"></div><div class="flex flex-col items-start"><button onclick="pickAddCover()" class="text-sm font-semibold text-accent py-1">📷 ${img?'Cambia copertina':'Aggiungi copertina'}</button>${rm&&img?`<button onclick="clearCover()" class="text-xs text-muted underline py-1">Rimuovi copertina</button>`:''}</div></div>`;
+W.setCover=t=>pickCover(d=>{const o=t==='cur'?state.currentBook:state.upcomingBooks.find(b=>b.id===t);if(!o)return;o.img=d;saveState();toast('Copertina aggiornata')});
+W.pickAddCover=()=>pickCover(d=>{pendingCover=d;const e=$('cv-prev');if(e)e.style.background=`url('${d}') center/cover`});
+W.clearCover=()=>{pendingCover='';const e=$('cv-prev');if(e)e.style.background=''};
+W.openAdd=i=>(pendingCover='',sheet(`<h3 class="${H3}" style="color:${MC[i].text}">Proposta di ${esc(state.members[i].name)}</h3><input id="up-t" placeholder="Titolo del libro" class="${F}"/><input id="up-a" placeholder="Autore" class="${F}"/><textarea id="up-s" rows="3" placeholder="Perché leggerlo (2 righe)" class="${F}"></textarea>${coverRow('',false)}<div class="grid grid-cols-2 gap-2"><select id="up-u" onchange="document.getElementById('up-n').value=this.value==='pagine'?300:20" class="${F}"><option value="pagine">Pagine</option><option value="capitoli">Capitoli</option></select><input id="up-n" type="number" inputmode="numeric" min="1" value="300" class="${F}"/></div><button onclick="saveAdd(${i})" class="${BP}" style="background:${MC[i].solid};color:${MC[i].on}">Aggiungi alla lista</button>`));
 W.saveAdd=i=>{
   const title=$('up-t').value.trim();if(!title)return toast('Inserisci il titolo del libro');
   const cols=['#2B5042','#6B4423','#3D405B','#7F4F24','#283618'];
-  state.upcomingBooks.push({id:'u_'+Date.now(),title,author:$('up-a').value.trim()||'Autore sconosciuto',synopsis:$('up-s').value.trim()||'Nessuna sinossi inserita.',when:'',proposedIdx:i,unit:$('up-u').value,total:Math.max(1,+$('up-n').value||300),coverColor:cols[state.upcomingBooks.length%cols.length]});
-  openAcc[i]=true;closeModal();saveState();toast('Libro aggiunto!');
+  state.upcomingBooks.push({id:'u_'+Date.now(),title,author:$('up-a').value.trim()||'Autore sconosciuto',synopsis:$('up-s').value.trim()||'Nessuna sinossi inserita.',when:'',proposedIdx:i,img:pendingCover,unit:$('up-u').value,total:Math.max(1,+$('up-n').value||300),coverColor:cols[state.upcomingBooks.length%cols.length]});
+  pendingCover='';openAcc[i]=true;closeModal();saveState();toast('Libro aggiunto!');
 };
 W.removeUp=id=>{const x=state.upcomingBooks.find(b=>b.id===id);x&&ask('Rimuovere il libro?',`"${x.title}" sarà tolto dalle proposte.`,'Rimuovi',()=>{state.upcomingBooks=state.upcomingBooks.filter(b=>b.id!==id);saveState()})};
 
-function archiveCurrent(ratings,comment){const b=state.currentBook;state.archive.unshift({id:'a_'+Date.now(),title:b.title,author:b.author,ratings,comment,notes:state.notes.slice()})}
+function archiveCurrent(ratings,comment){const b=state.currentBook;state.archive.unshift({id:'a_'+Date.now(),title:b.title,author:b.author,ratings,comment,img:b.img||'',notes:state.notes.slice()})}
 function startBook(idx){
   const c=state.upcomingBooks.splice(idx,1)[0];
-  state.currentBook={title:c.title,author:c.author,unit:c.unit||'capitoli',total:c.total||20,goal:'Buona lettura insieme!',coverColor:c.coverColor||'#2B5042'};
+  state.currentBook={title:c.title,author:c.author,unit:c.unit||'capitoli',total:c.total||20,goal:'Buona lettura insieme!',coverColor:c.coverColor||'#2B5042',img:c.img||''};
   state.members.forEach(m=>m.progress=0);state.notes=[];
 }
 W.askStart=id=>{
@@ -266,9 +285,9 @@ W.askStart=id=>{
   ask(`Iniziare "${c.title}"?`,`"${state.currentBook.title}" andrà in archivio senza voti, insieme alle sue note.`,'Inizia',()=>{archiveCurrent([0,0],'');startBook(idx);saveState();toast(`Iniziato "${c.title}"!`)});
 };
 
-W.openEditBook=()=>{const b=state.currentBook;sheet(`<h3 class="${H3}">Modifica libro attuale</h3><input id="eb-t" value="${esc(b.title)}" class="${F}"/><input id="eb-a" value="${esc(b.author)}" class="${F}"/><div class="grid grid-cols-2 gap-2"><select id="eb-u" class="${F}"><option value="pagine" ${b.unit==='pagine'?'selected':''}>A pagine</option><option value="capitoli" ${b.unit==='capitoli'?'selected':''}>A capitoli</option></select><input id="eb-n" type="number" min="1" value="${b.total}" class="${F}"/></div><input id="eb-g" value="${esc(b.goal)}" placeholder="Obiettivo (es. Cap. 16 entro domenica)" class="${F}"/><button onclick="saveBook()" class="${BP}">Salva modifiche</button>`)};
+W.openEditBook=()=>{const b=state.currentBook;pendingCover=b.img||'';sheet(`<h3 class="${H3}">Modifica libro attuale</h3>${coverRow(b.img||'',true)}<input id="eb-t" value="${esc(b.title)}" class="${F}"/><input id="eb-a" value="${esc(b.author)}" class="${F}"/><div class="grid grid-cols-2 gap-2"><select id="eb-u" class="${F}"><option value="pagine" ${b.unit==='pagine'?'selected':''}>A pagine</option><option value="capitoli" ${b.unit==='capitoli'?'selected':''}>A capitoli</option></select><input id="eb-n" type="number" min="1" value="${b.total}" class="${F}"/></div><input id="eb-g" value="${esc(b.goal)}" placeholder="Obiettivo (es. Cap. 16 entro domenica)" class="${F}"/><button onclick="saveBook()" class="${BP}">Salva modifiche</button>`)};
 W.saveBook=()=>{
-  const b=state.currentBook;b.title=$('eb-t').value.trim()||b.title;b.author=$('eb-a').value.trim()||b.author;b.unit=$('eb-u').value;b.total=Math.max(1,+$('eb-n').value||20);b.goal=$('eb-g').value.trim();
+  const b=state.currentBook;b.title=$('eb-t').value.trim()||b.title;b.author=$('eb-a').value.trim()||b.author;b.unit=$('eb-u').value;b.total=Math.max(1,+$('eb-n').value||20);b.goal=$('eb-g').value.trim();b.img=pendingCover;
   state.members.forEach(m=>m.progress=Math.min(m.progress,b.total));closeModal();saveState();toast('Libro aggiornato!');
 };
 
