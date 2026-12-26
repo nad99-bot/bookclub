@@ -77,7 +77,7 @@ const BP='w-full bg-forest text-light font-semibold text-sm py-3.5 rounded-full 
 const B2='w-12 h-12 rounded-full bg-sand font-bold text-lg text-accent';
 const H3='font-serif text-lg font-bold text-accent';
 const SING={capitoli:'capitolo',pagine:'pagina'};
-const VERSION='1.4.1';
+const VERSION='1.5.0';
 
 const esc=s=>String(s??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
 const sod=d=>new Date(d.getFullYear(),d.getMonth(),d.getDate());
@@ -171,6 +171,7 @@ function render(){
 }
 
 const HEART=on=>`<svg class="w-4 h-4" viewBox="0 0 24 24" fill="${on?'currentColor':'none'}" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 21s-7.5-4.6-9.6-9.2C.9 8.4 3 5 6.4 5c2 0 3.5 1.1 5.6 3.2C14.1 6.1 15.6 5 17.6 5 21 5 23.1 8.4 21.6 11.8 19.5 16.4 12 21 12 21z"/></svg>`;
+const interestScore=x=>(x.interest||[]).filter(Boolean).length;
 function interestRow(x){
   const it=x.interest||[false,false],me=activeUserIdx,ot=1-me,on=it[me];
   return`<div class="flex items-center gap-2 mt-2"><button onclick="toggleInt('${x.id}')" class="inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-2 rounded-full border transition active:scale-95" style="${on?`background:${MC[me].solid};color:${MC[me].on};border-color:${MC[me].solid}`:'background:transparent;color:#9AA39D;border-color:#3A443E'}">${HEART(on)}${on?'Mi interessa':'Mi interessa?'}</button>${it[ot]?`<span class="inline-flex items-center gap-1 text-xs font-semibold" style="color:${MC[ot].text}">${HEART(true)}${esc(state.members[ot].name)}</span>`:''}</div>`;
@@ -180,7 +181,7 @@ function renderHome(){
   const prog=i=>{const m=state.members[i],p=pct(m.progress,b.total);
     return`<div onclick="openProgress(${i})" class="cursor-pointer bg-white/10 rounded-xl p-2.5 active:bg-white/20 transition"><div class="flex items-center justify-between mb-1"><span class="text-sm font-semibold truncate">${esc(m.name)}</span><button aria-label="Avanza di uno" onclick="inc(${i},event)" class="w-9 h-9 rounded-full text-lg font-bold flex items-center justify-center active:scale-90 shrink-0" style="background:${MC[i].bright};color:#1E3A2F">+</button></div><div class="text-xs text-light/90 mb-1.5">${u} ${m.progress}/${b.total} • ${p}%</div><div class="w-full h-2.5 bg-white/20 rounded-full overflow-hidden"><div class="h-full rounded-full transition-all duration-300" style="width:${p}%;background:${MC[i].bright}"></div></div></div>`};
   const acc=[0,1].map(i=>{
-    const list=state.upcomingBooks.filter(x=>x.proposedIdx===i),open=!!openAcc[i];
+    const list=state.upcomingBooks.filter(x=>x.proposedIdx===i).sort((a,b)=>interestScore(b)-interestScore(a)),open=!!openAcc[i];
     const books=list.map(x=>`<div class="bg-cream rounded-xl p-3 border border-stone-200/70 flex gap-3"><div onclick="coverMenu('${x.id}')" class="cursor-pointer w-14 h-20 rounded-lg shrink-0 flex flex-col justify-between p-1.5 text-white bg-cover bg-center" style="${x.img?`background-image:url('${x.img}')`:`background:${x.coverColor||'#2B5042'}`}">${x.img?'':`<span class="text-[7px] uppercase opacity-80 leading-tight line-clamp-2">${esc(x.author)}</span><span class="font-serif text-[9px] font-bold leading-tight line-clamp-3">${esc(x.title)}</span>`}</div><div class="flex-1 min-w-0"><div class="flex items-start justify-between gap-1"><div class="min-w-0"><h4 class="font-semibold text-sm leading-snug truncate">${esc(x.title)}</h4><p class="text-xs text-muted">${esc(x.author)}</p></div><button aria-label="Rimuovi" onclick="removeUp('${x.id}')" class="w-9 h-9 -mt-1 -mr-1.5 text-stone-400 text-lg shrink-0">✕</button></div><p class="text-xs text-stone-600 mt-1 leading-relaxed">${esc(x.synopsis)}</p>${interestRow(x)}<div class="flex items-center justify-between mt-1.5 pt-1.5 border-t border-stone-200/60"><span class="text-[11px] text-muted">${x.total} ${x.unit}</span><button onclick="askStart('${x.id}')" class="text-xs font-semibold py-2 pl-2" style="color:#8FD0AC">Inizia ora →</button></div></div></div>`).join('');
     return`<div class="bg-surface rounded-2xl border border-stone-200/80 overflow-hidden"><button onclick="toggleAcc(${i})" class="w-full p-3.5 flex items-center justify-between text-left active:bg-sand/50"><div class="flex items-center gap-3 min-w-0">${av(i,36)}<div class="min-w-0"><span class="block text-sm font-semibold truncate">Proposte di ${esc(state.members[i].name)}</span><span class="block text-xs text-muted">${list.length} ${list.length===1?'libro':'libri'}</span></div></div><svg class="w-5 h-5 text-accent shrink-0 transition-transform ${open?'rotate-180':''}" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg></button>${open?`<div class="px-3.5 pb-3.5 pt-2 space-y-2.5 border-t border-stone-100">${books||`<p class="text-xs text-muted text-center py-2">Nessuna proposta.</p>`}<button onclick="openAdd(${i})" class="w-full py-3 text-xs font-semibold text-accent bg-sand/70 rounded-xl border border-dashed border-stone-300">+ Aggiungi proposta di ${esc(state.members[i].name)}</button></div>`:''}</div>`}).join('');
   const ln=state.notes[state.notes.length-1];
@@ -314,9 +315,35 @@ W.addNote=()=>{
 
 W.toggleInt=id=>{const x=state.upcomingBooks.find(b=>b.id===id);if(!x)return;x.interest=x.interest||[false,false];x.interest[activeUserIdx]=!x.interest[activeUserIdx];saveState()};
 W.delArch=id=>{const a=state.archive.find(x=>x.id===id);a&&ask("Eliminare dall'archivio?",`"${a.title}" sarà rimosso con le sue note.`,'Elimina',()=>{state.archive=state.archive.filter(x=>x.id!==id);saveState();toast('Libro eliminato')})};
+W.exportBackup=async()=>{
+  const name=`club-pagine-backup-${new Date().toISOString().slice(0,10)}.json`;
+  const text=JSON.stringify({app:'club-pagine',version:VERSION,exportedAt:new Date().toISOString(),state},null,1);
+  try{
+    const file=new File([text],name,{type:'application/json'});
+    if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:'Backup Club delle Pagine'});return}
+    const a=document.createElement('a');a.href=URL.createObjectURL(file);a.download=name;document.body.appendChild(a);a.click();a.remove();
+    setTimeout(()=>URL.revokeObjectURL(a.href),4000);toast('Backup scaricato');
+  }catch(e){
+    if(e&&e.name==='AbortError')return;
+    try{await navigator.clipboard.writeText(text);toast('Backup copiato negli appunti')}catch(_){toast('Impossibile creare il backup')}
+  }
+};
+W.importBackup=()=>{
+  const inp=document.createElement('input');inp.type='file';inp.accept='.json,application/json';
+  inp.onchange=async()=>{
+    const f=inp.files[0];if(!f)return;
+    try{
+      const j=JSON.parse(await f.text()),st=j&&j.state?j.state:j;
+      if(!st||!st.currentBook||!Array.isArray(st.members))throw 0;
+      const when=j.exportedAt?new Date(j.exportedAt).toLocaleDateString('it-IT',{day:'numeric',month:'long',year:'numeric'}):'';
+      ask('Ripristinare il backup?',`Tutti i dati attuali saranno sostituiti${when?' con quelli del '+when:''}${isLive?' (anche sul telefono dell\'altra persona, perché il Live è attivo)':''}.`,'Ripristina',()=>{state=normalize(st);saveState();toast('Backup ripristinato')});
+    }catch(e){toast('File di backup non valido')}
+  };
+  inp.click();
+};
 W.retryLive=()=>{closeModal();toast('Riconnessione...');connect()};
 W.delNote=id=>ask('Eliminare la nota?','La nota sarà rimossa per entrambi.','Elimina',()=>{state.notes=state.notes.filter(n=>n.id!==id);saveState();toast('Nota eliminata')});
-W.openSettings=()=>sheet(`<h3 class="${H3}">Impostazioni</h3><div class="grid grid-cols-2 gap-2">${[0,1].map(i=>`<div><label class="text-xs font-semibold block mb-1" style="color:${MC[i].text}">Lettore ${i+1}</label><input id="set-u${i}" value="${esc(state.members[i].name)}" class="${F}"/></div>`).join('')}</div><div><label class="text-xs font-semibold text-muted block mb-1">Nome del club</label><input id="set-c" value="${esc(state.clubName)}" class="${F}"/></div><p class="text-xs ${isLive?'text-emerald-300':'text-muted'}">Sincronizzazione Live: ${isLive?'connessa':'non attiva'+(lastErr?` (${esc(lastErr)})`:'')}</p>${isLive?'':`<button onclick="retryLive()" class="w-full bg-sand text-accent font-semibold text-sm py-3 rounded-full">Riprova connessione</button>`}<button onclick="checkUpdate(true)" class="w-full bg-sand text-accent font-semibold text-sm py-3 rounded-full">Controlla aggiornamenti</button><button onclick="saveSettings()" class="${BP}">Salva</button><p class="text-center text-[11px] text-muted">v${VERSION} · Made with ♥️ by Nad</p>`);
+W.openSettings=()=>sheet(`<h3 class="${H3}">Impostazioni</h3><div class="grid grid-cols-2 gap-2">${[0,1].map(i=>`<div><label class="text-xs font-semibold block mb-1" style="color:${MC[i].text}">Lettore ${i+1}</label><input id="set-u${i}" value="${esc(state.members[i].name)}" class="${F}"/></div>`).join('')}</div><div><label class="text-xs font-semibold text-muted block mb-1">Nome del club</label><input id="set-c" value="${esc(state.clubName)}" class="${F}"/></div><p class="text-xs ${isLive?'text-emerald-300':'text-muted'}">Sincronizzazione Live: ${isLive?'connessa':'non attiva'+(lastErr?` (${esc(lastErr)})`:'')}</p>${isLive?'':`<button onclick="retryLive()" class="w-full bg-sand text-accent font-semibold text-sm py-3 rounded-full">Riprova connessione</button>`}<div class="grid grid-cols-2 gap-2"><button onclick="exportBackup()" class="bg-sand text-accent font-semibold text-sm py-3 rounded-full">Esporta backup</button><button onclick="importBackup()" class="bg-sand text-accent font-semibold text-sm py-3 rounded-full">Importa backup</button></div><button onclick="checkUpdate(true)" class="w-full bg-sand text-accent font-semibold text-sm py-3 rounded-full">Controlla aggiornamenti</button><button onclick="saveSettings()" class="${BP}">Salva</button><p class="text-center text-[11px] text-muted">v${VERSION} · Made with ♥️ by Nad</p>`);
 W.saveSettings=()=>{
   state.members[0].name=$('set-u0').value.trim()||'Nad';state.members[1].name=$('set-u1').value.trim()||'Manu';
   state.clubName=$('set-c').value.trim()||'IL CLUB DELLE PAGINE';closeModal();saveState();toast('Impostazioni salvate!');
