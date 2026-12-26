@@ -35,6 +35,9 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:28px;heigh
 .composer{position:fixed;left:0;right:0;z-index:20;bottom:calc(66px + env(safe-area-inset-bottom))}
 .kb-open .bottom-nav{display:none}
 .kb-open .composer{bottom:var(--kb,0px)}
+@keyframes fall{to{transform:translateY(110vh) rotate(540deg)}}
+@keyframes pop{from{transform:scale(.3);opacity:0}to{transform:none;opacity:1}}
+.match-pop{animation:pop .55s cubic-bezier(.2,1.4,.4,1) both}
 </style>
 </head>
 <body class="max-w-md mx-auto min-h-screen relative">
@@ -58,8 +61,9 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:28px;heigh
 </header>
 
 <main id="app-content" class="px-4 pt-4 space-y-4"></main>
-<nav id="nav" class="bottom-nav fixed bottom-0 left-0 right-0 max-w-md mx-auto bg-cream/95 backdrop-blur-md border-t border-stone-200/80 px-2 pt-2 z-20 grid grid-cols-3 gap-1"></nav>
+<nav id="nav" class="bottom-nav fixed bottom-0 left-0 right-0 max-w-md mx-auto bg-cream/95 backdrop-blur-md border-t border-stone-200/80 px-2 pt-2 z-20 grid grid-cols-4 gap-1"></nav>
 <div id="modal-root"></div>
+<div id="match-root"></div>
 <div id="toast" class="fixed top-16 left-1/2 -translate-x-1/2 z-50 bg-forest text-light text-xs font-medium px-4 py-2 rounded-full shadow-lg opacity-0 pointer-events-none transition-opacity duration-200"></div>
 
 <script type="module">
@@ -71,13 +75,17 @@ const FB={apiKey:"AIzaSyBdREq7GXViFJCyNsK1PD8FFB88bzTR0R0",authDomain:"bookclubn
 
 // Colori fissi per persona: 0 = Nad (verde), 1 = Manu (ambra). "bright" = versione chiara per sfondi scuri.
 const MC=[{solid:'#D4502A',on:'#FFF4EC',bright:'#FF7A4D',text:'#FF8F6B'},{solid:'#E0A526',on:'#1E3A2F',bright:'#FBBF24',text:'#FBBF24'}];
-const NAV=[['home','Home','M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6'],['notes','Note','M7 8h10M7 12h4m1 8l-4-4H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-3l-4 4z'],['archive','Archivio','M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253']];
+const NAV=[['home','Home','M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6'],['discover','Scopri','M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z'],['notes','Note','M7 8h10M7 12h4m1 8l-4-4H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-3l-4 4z'],['archive','Archivio','M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253']];
 const F='w-full bg-surface border border-stone-200 rounded-xl p-3 focus:outline-none focus:border-forest';
 const BP='w-full bg-forest text-light font-semibold text-sm py-3.5 rounded-full active:scale-95 transition';
 const B2='w-12 h-12 rounded-full bg-sand font-bold text-lg text-accent';
 const H3='font-serif text-lg font-bold text-accent';
 const SING={capitoli:'capitolo',pagine:'pagina'};
-const VERSION='1.5.1';
+const VERSION='1.7.1';
+// Mascotte: cucciolo nero per Nad (0), cucciolo bianco e marrone per Manu (1)
+const DOG0='<path d="M74 88c10-2 15-10 11-17" stroke="#2A2A31" stroke-width="6.5" stroke-linecap="round" fill="none"/><ellipse cx="50" cy="80" rx="26" ry="20" fill="#2A2A31"/><ellipse cx="50" cy="83" rx="12" ry="13" fill="#383841"/><rect x="35" y="82" width="13" height="16" rx="6.5" fill="#2A2A31"/><rect x="52" y="82" width="13" height="16" rx="6.5" fill="#2A2A31"/><ellipse cx="41.5" cy="97" rx="8" ry="4" fill="#383841"/><ellipse cx="58.5" cy="97" rx="8" ry="4" fill="#383841"/><path d="M24 28c-10 2-15 16-10 31 3 7 13 5 15-3 2-9 1-20-5-28z" fill="#1C1C22"/><path d="M76 28c10 2 15 16 10 31-3 7-13 5-15-3-2-9-1-20 5-28z" fill="#1C1C22"/><ellipse cx="50" cy="44" rx="28" ry="25" fill="#2A2A31"/><ellipse cx="50" cy="54" rx="14" ry="10.5" fill="#3E3E48"/><circle cx="38" cy="40" r="5" fill="#0C0C10"/><circle cx="62" cy="40" r="5" fill="#0C0C10"/><circle cx="39.8" cy="38.2" r="1.8" fill="#fff"/><circle cx="63.8" cy="38.2" r="1.8" fill="#fff"/><circle cx="37" cy="31" r="1.7" fill="#8A6540"/><circle cx="63" cy="31" r="1.7" fill="#8A6540"/><path d="M46 57c0 7 8 7 8 0z" fill="#F08C9B"/><path d="M50 52.5v3M50 55.5c-3 2-6 1-7-1.5M50 55.5c3 2 6 1 7-1.5" stroke="#0C0C10" stroke-width="1.6" fill="none" stroke-linecap="round"/><ellipse cx="50" cy="48.5" rx="5.8" ry="4" fill="#0C0C10"/><ellipse cx="48.4" cy="47.2" rx="1.8" ry="1" fill="#777"/><path d="M27 66c14 9 32 9 46 0l1.5 6c-16 10-33 10-49 0z" fill="#D63A3A"/><circle cx="50" cy="79" r="4.2" fill="#F4B63B"/><circle cx="50" cy="79" r="1.6" fill="#D99A1F"/>';
+const DOG1='<path d="M74 88c8 0 13-8 9-16" stroke="#C27A3E" stroke-width="6.5" stroke-linecap="round" fill="none"/><ellipse cx="50" cy="80" rx="26" ry="20" fill="#FFF8EE" stroke="#C9AD8D" stroke-width="1.2"/><path d="M28 70c2-8 10-12 14-10-3 6-3 14-8 20-5 0-7-5-6-10z" fill="#C27A3E"/><rect x="35" y="82" width="13" height="16" rx="6.5" fill="#FFF8EE" stroke="#C9AD8D" stroke-width="1.2"/><rect x="52" y="82" width="13" height="16" rx="6.5" fill="#FFF8EE" stroke="#C9AD8D" stroke-width="1.2"/><ellipse cx="41.5" cy="97" rx="8" ry="4" fill="#FFF8EE" stroke="#C9AD8D" stroke-width="1.2"/><ellipse cx="58.5" cy="97" rx="8" ry="4" fill="#FFF8EE" stroke="#C9AD8D" stroke-width="1.2"/><path d="M27 16c-11 2-15 16-10 30 6 4 14-2 16-12z" fill="#C27A3E"/><path d="M73 16c11 2 15 16 10 30-6 4-14-2-16-12z" fill="#C27A3E"/><ellipse cx="50" cy="44" rx="27" ry="24" fill="#FFF8EE" stroke="#C9AD8D" stroke-width="1.2"/><ellipse cx="64" cy="37" rx="11" ry="10" fill="#C27A3E"/><path d="M50 22c-6 0-11 3-13 8 5-1 9 0 13 4 4-4 8-5 13-4-2-5-7-8-13-8z" fill="#D9955A" opacity="0"/><circle cx="37" cy="40" r="5" fill="#1B1210"/><circle cx="62" cy="40" r="5" fill="#1B1210"/><circle cx="38.8" cy="38.2" r="1.8" fill="#fff"/><circle cx="63.8" cy="38.2" r="1.8" fill="#fff"/><path d="M44 56c0 10 12 10 12 0z" fill="#FFF8EE"/><path d="M46 57c0 7 8 7 8 0z" fill="#F08C9B"/><path d="M50 52v4M50 56c-3 2-7 1-8-2M50 56c3 2 7 1 8-2" stroke="#1B1210" stroke-width="1.6" fill="none" stroke-linecap="round"/><ellipse cx="50" cy="49" rx="6" ry="4.2" fill="#1B1210"/><ellipse cx="48.2" cy="47.6" rx="1.8" ry="1" fill="#777"/><path d="M27 66c14 9 32 9 46 0l1.5 6c-16 10-33 10-49 0z" fill="#F4C542"/><circle cx="50" cy="79" r="4.2" fill="#E8903A"/><circle cx="50" cy="79" r="1.6" fill="#C77420"/>';
+const mascot=(i,sz)=>`<svg width="${sz}" height="${sz}" viewBox="0 0 100 102" aria-hidden="true" style="transition:all .3s;filter:drop-shadow(0 1px 2px rgba(0,0,0,.35))">${i===0?DOG0:DOG1}</svg>`;
 
 const esc=s=>String(s??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
 const sod=d=>new Date(d.getFullYear(),d.getMonth(),d.getDate());
@@ -97,7 +105,7 @@ function normalize(s){
   s.members=[0,1].map(i=>{const m=(s.members||[])[i]||{};return{name:m.name||d.members[i].name,progress:+m.progress||0}});
   s.currentBook=Object.assign({},d.currentBook,s.currentBook);
   ['upcomingBooks','notes','archive'].forEach(k=>{if(!Array.isArray(s[k]))s[k]=[]});
-  s.upcomingBooks.forEach(b=>{if(!Array.isArray(b.interest))b.interest=[false,false];if(typeof b.proposedIdx!=='number'){const j=s.members.findIndex(m=>m.name.toLowerCase()===(b.proposedBy||'').toLowerCase());b.proposedIdx=j<0?0:j}});
+  s.upcomingBooks.forEach(b=>{if(!Array.isArray(b.interest))b.interest=[false,false];if(!Array.isArray(b.seen))b.seen=[!!b.interest[0],!!b.interest[1]];if(typeof b.proposedIdx!=='number'){const j=s.members.findIndex(m=>m.name.toLowerCase()===(b.proposedBy||'').toLowerCase());b.proposedIdx=j<0?0:j}});
   return s;
 }
 
@@ -139,6 +147,7 @@ function fmtTs(n){
   const d=new Date(n.ts),days=Math.round((sod(new Date())-sod(d))/864e5);
   return days===0?`Oggi, ${timeOf(d)}`:days===1?`Ieri, ${timeOf(d)}`:`${d.toLocaleDateString('it-IT',{day:'numeric',month:'short'})}, ${timeOf(d)}`;
 }
+const mascotSize=i=>leadIdx()<0?50:(leadIdx()===i?60:42);
 function leadIdx(){const d=state.members[0].progress-state.members[1].progress;return d>0?0:d<0?1:-1}
 function leadText(){
   const [a,b]=state.members,diff=a.progress-b.progress,u=state.currentBook.unit;
@@ -163,7 +172,7 @@ function render(){
   // conserva la bozza di una nota durante i re-render (es. aggiornamento remoto)
   const keep={},ae=document.activeElement,fid=ae&&ae.id,ss=ae&&ae.selectionStart;
   ['note-text','note-point'].forEach(id=>{if($(id))keep[id]=$(id).value});
-  $('app-content').innerHTML={home:renderHome,notes:renderNotes,archive:renderArchive}[currentTab]();
+  $('app-content').innerHTML={home:renderHome,discover:renderDiscover,notes:renderNotes,archive:renderArchive}[currentTab]();
   for(const id in keep)if($(id))$(id).value=keep[id];
   if($('note-text'))W.grow($('note-text'));
   if(fid&&keep[fid]!==undefined&&$(fid)){$(fid).focus();try{$(fid).setSelectionRange(ss,ss)}catch(e){}}
@@ -176,10 +185,17 @@ function interestRow(x){
   const it=x.interest||[false,false],me=activeUserIdx,ot=1-me,on=it[me];
   return`<div class="flex items-center gap-2 mt-2"><button onclick="toggleInt('${x.id}')" class="inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-2 rounded-full border transition active:scale-95" style="${on?`background:${MC[me].solid};color:${MC[me].on};border-color:${MC[me].solid}`:'background:transparent;color:#9AA39D;border-color:#3A443E'}">${HEART(on)}${on?'Mi interessa':'Mi interessa?'}</button>${it[ot]?`<span class="inline-flex items-center gap-1 text-xs font-semibold" style="color:${MC[ot].text}">${HEART(true)}${esc(state.members[ot].name)}</span>`:''}</div>`;
 }
+function installHint(){
+  const ios=/iphone|ipad|ipod/i.test(navigator.userAgent),standalone=navigator.standalone||(window.matchMedia&&window.matchMedia('(display-mode: standalone)').matches);
+  let hidden=false;try{hidden=!!localStorage.getItem('hint_install')}catch(e){}
+  if(!ios||standalone||hidden)return'';
+  return`<div class="flex items-start gap-3 bg-surface border border-stone-200/80 rounded-2xl p-3"><span class="text-xl">📲</span><p class="text-sm text-muted flex-1">Per averla come app: tocca <b class="text-light">Condividi</b> (il quadrato con la freccia) e poi <b class="text-light">Aggiungi alla schermata Home</b>.</p><button onclick="hideHint()" aria-label="Chiudi" class="w-9 h-9 -mt-1 -mr-1 text-stone-400 text-lg shrink-0">✕</button></div>`;
+}
+W.hideHint=()=>{try{localStorage.setItem('hint_install','1')}catch(e){}render()};
 function renderHome(){
   const b=state.currentBook,u=U(),me=state.members[activeUserIdx];
   const prog=i=>{const m=state.members[i],p=pct(m.progress,b.total);
-    return`<div onclick="openProgress(${i})" class="cursor-pointer bg-white/10 rounded-xl p-2.5 active:bg-white/20 transition"><div class="flex items-center justify-between mb-1"><span class="text-sm font-semibold truncate">${esc(m.name)}</span><button aria-label="Avanza di uno" onclick="inc(${i},event)" class="w-9 h-9 rounded-full text-lg font-bold flex items-center justify-center active:scale-90 shrink-0" style="background:${MC[i].bright};color:#1E3A2F">+</button></div><div class="text-xs text-light/90 mb-1.5">${u} ${m.progress}/${b.total} • ${p}%</div><div class="w-full h-2.5 bg-white/20 rounded-full overflow-hidden"><div class="h-full rounded-full transition-all duration-300" style="width:${p}%;background:${MC[i].bright}"></div></div></div>`};
+    return`<div onclick="openProgress(${i})" class="cursor-pointer bg-white/10 rounded-xl p-2.5 active:bg-white/20 transition"><div class="flex items-center justify-between mb-1"><span class="text-sm font-semibold truncate">${esc(m.name)}</span><button aria-label="Avanza di uno" onclick="inc(${i},event)" class="w-9 h-9 rounded-full text-lg font-bold flex items-center justify-center active:scale-90 shrink-0" style="background:${MC[i].bright};color:#1E3A2F">+</button></div><div class="text-xs text-light/90 mb-1.5">${u} ${m.progress}/${b.total} • ${p}%</div><div class="relative pt-12"><div style="position:absolute;top:0;left:calc((100% - 48px)*${p/100});transition:left .3s">${mascot(i,48)}</div><div class="w-full h-2.5 bg-white/20 rounded-full overflow-hidden"><div class="h-full rounded-full transition-all duration-300" style="width:${p}%;background:${MC[i].bright}"></div></div></div></div>`};
   const acc=[0,1].map(i=>{
     const list=state.upcomingBooks.filter(x=>x.proposedIdx===i).sort((a,b)=>interestScore(b)-interestScore(a)),open=!!openAcc[i];
     const books=list.map(x=>`<div class="bg-cream rounded-xl p-3 border border-stone-200/70 flex gap-3"><div onclick="coverMenu('${x.id}')" class="cursor-pointer w-14 h-20 rounded-lg shrink-0 flex flex-col justify-between p-1.5 text-white bg-cover bg-center" style="${x.img?`background-image:url('${x.img}')`:`background:${x.coverColor||'#2B5042'}`}">${x.img?'':`<span class="text-[7px] uppercase opacity-80 leading-tight line-clamp-2">${esc(x.author)}</span><span class="font-serif text-[9px] font-bold leading-tight line-clamp-3">${esc(x.title)}</span>`}</div><div class="flex-1 min-w-0"><div class="flex items-start justify-between gap-1"><div class="min-w-0"><h4 class="font-semibold text-sm leading-snug truncate">${esc(x.title)}</h4><p class="text-xs text-muted">${esc(x.author)}</p></div><button aria-label="Rimuovi" onclick="removeUp('${x.id}')" class="w-9 h-9 -mt-1 -mr-1.5 text-stone-400 text-lg shrink-0">✕</button></div><p class="text-xs text-stone-600 mt-1 leading-relaxed">${esc(x.synopsis)}</p>${interestRow(x)}<div class="flex items-center justify-between mt-1.5 pt-1.5 border-t border-stone-200/60"><div class="flex items-center gap-3"><span class="text-[11px] text-muted">${x.total} ${x.unit}</span><button onclick="editUp('${x.id}')" class="text-[11px] font-semibold text-accent underline py-2">Modifica</button></div><button onclick="askStart('${x.id}')" class="text-xs font-semibold py-2 pl-2" style="color:#8FD0AC">Inizia ora →</button></div></div></div>`).join('');
@@ -187,6 +203,7 @@ function renderHome(){
   const ln=state.notes[state.notes.length-1];
   const lnHtml=ln?(()=>{const a=ln.authorIdx===1?1:0,sp=a!==activeUserIdx&&ln.point>me.progress;return`<button onclick="switchTab('notes')" class="w-full text-left bg-surface rounded-2xl p-3 border border-stone-200/80 active:scale-95 transition"><p class="text-[10px] font-bold uppercase tracking-wider text-muted">Ultima nota • ${esc(state.members[a].name)}</p><p class="text-sm mt-1 line-clamp-2 ${sp?'text-muted':'text-stone-700'}">${sp?`🔒 Nota al ${u} ${ln.point}: la leggerai quando ci arrivi`:esc(ln.text)}</p></button>`})():'';
   return`
+  ${installHint()}
   ${b.empty?`<section class="rounded-3xl overflow-hidden border border-dashed border-stone-300 bg-surface p-5"><span class="text-[10px] font-bold tracking-widest uppercase text-amber-200/90">In lettura adesso</span><div class="flex gap-3.5 items-center mt-3.5"><div class="w-20 h-28 rounded-xl shrink-0 border border-dashed border-stone-400 flex items-center justify-center text-3xl">📖</div><div class="min-w-0"><h2 class="font-serif text-lg font-bold text-light">Nessun libro in lettura</h2><p class="text-sm text-muted mt-1">Scegliete il prossimo dalle proposte qui sotto e toccate "Inizia ora →".</p></div></div></section>`:`<section class="rounded-3xl overflow-hidden shadow-md border border-forest/15 bg-sand">
     <div class="bg-forest text-light p-4 space-y-3.5">
       <div class="flex items-center justify-between"><span class="text-[10px] font-bold tracking-widest uppercase text-amber-200/90">In lettura adesso</span><button onclick="openEditBook()" class="text-xs text-light/80 underline py-1">Modifica libro</button></div>
@@ -201,7 +218,7 @@ function renderHome(){
       <div class="flex gap-2"><button onclick="switchTab('notes')" class="flex-1 bg-surface border border-stone-200 text-accent text-sm font-semibold py-2.5 rounded-full active:scale-95 transition">Note (${state.notes.length})</button><button onclick="finishBook()" class="flex-1 bg-forest text-light text-sm font-semibold py-2.5 rounded-full active:scale-95 transition">Finito ✓</button></div>
     </div>
   </section>`}
-  ${b.empty?'':`<div class="bg-surface rounded-2xl p-3 border border-stone-200/80"><p class="text-[10px] font-bold uppercase tracking-wider text-muted">Ritmo di lettura</p><p class="text-sm font-semibold mt-1" style="color:${leadIdx()<0?'#8FD0AC':MC[leadIdx()].text}">${esc(leadText())}</p></div>`}
+  ${b.empty?'':`<div class="bg-surface rounded-2xl p-3 border border-stone-200/80 flex items-center gap-3"><div class="flex-1 min-w-0"><p class="text-[10px] font-bold uppercase tracking-wider text-muted">Ritmo di lettura</p><p class="text-sm font-semibold mt-1" style="color:${leadIdx()<0?'#8FD0AC':MC[leadIdx()].text}">${esc(leadText())}</p></div><div class="flex items-end gap-1 shrink-0">${mascot(0,mascotSize(0))}${mascot(1,mascotSize(1))}</div></div>`}
   ${lnHtml}
   <section class="space-y-2.5">
     <div class="flex items-center justify-between"><h2 class="text-xs font-bold tracking-wider uppercase text-accent">Prossime letture</h2><button onclick="openAdd(${activeUserIdx})" class="text-xs font-semibold py-2 pl-3" style="color:#8FD0AC">+ Aggiungi libro</button></div>
@@ -226,6 +243,52 @@ function renderNotes(){
     </div>
   </div>`;
 }
+
+// ---------- SCOPRI (stile Tinder) ----------
+const isMatch=x=>{const it=x.interest||[false,false];return !!((it[0]||x.proposedIdx===0)&&(it[1]||x.proposedIdx===1))};
+const deckFor=me=>state.upcomingBooks.filter(x=>x.proposedIdx!==me&&!(x.seen&&x.seen[me]));
+const coverStyle=x=>x.img?`background-image:url('${x.img}')`:`background:linear-gradient(145deg,${x.coverColor||'#2B5042'},#142820)`;
+function swCard(x,top){
+  const pi=x.proposedIdx===1?1:0,pm=MC[pi];
+  return`<div ${top?`data-id="${x.id}" onpointerdown="dStart(event)" onpointermove="dMove(event)" onpointerup="dEnd(event)" onpointercancel="dEnd(event)"`:''} class="absolute inset-0 rounded-3xl overflow-hidden bg-surface border border-stone-200/80 shadow-xl flex flex-col select-none" style="touch-action:pan-y;${top?'':'transform:scale(.95) translateY(12px);opacity:.85'}"><div class="relative flex-1 min-h-0 bg-cover bg-center" style="${coverStyle(x)}">${x.img?'':`<div class="absolute inset-0 p-5 flex flex-col justify-between text-white"><span class="text-xs uppercase tracking-wider opacity-80">${esc(x.author)}</span><span class="font-serif text-2xl font-bold leading-tight">${esc(x.title)}</span></div>`}${top?`<div class="sw-like absolute top-6 left-5 px-3 py-1 rounded-lg border-4 font-extrabold text-xl -rotate-12" style="opacity:0;color:#5FBF8F;border-color:#5FBF8F;background:rgba(0,0,0,.35)">MI INTERESSA</div><div class="sw-nope absolute top-6 right-5 px-3 py-1 rounded-lg border-4 font-extrabold text-xl rotate-12" style="opacity:0;color:#FF7A4D;border-color:#FF7A4D;background:rgba(0,0,0,.35)">NO</div>`:''}</div><div class="p-4 space-y-1 shrink-0${top&&swOpen?' overflow-y-auto':''}" style="${top&&swOpen?'max-height:68%':''}"><div class="flex items-center justify-between gap-2"><h3 class="font-serif text-lg font-bold truncate">${esc(x.title)}</h3><span class="text-[11px] font-semibold px-2 py-0.5 rounded-full shrink-0" style="background:${pm.solid};color:${pm.on}">${esc(state.members[pi].name)}</span></div><p class="text-xs text-muted">${esc(x.author)} • ${x.total} ${x.unit}</p><p class="text-sm text-stone-600 whitespace-pre-wrap${top&&swOpen?'':' line-clamp-3'}">${esc(x.synopsis)}</p>${top&&(x.synopsis||'').length>100?`<button data-nodrag onclick="toggleSyn()" class="text-xs font-semibold text-accent py-1.5">${swOpen?'Riduci ▴':'Leggi tutto ▾'}</button>`:''}</div></div>`;
+}
+function renderDiscover(){
+  const me=activeUserIdx,deck=deckFor(me),top=deck[0],nxt=deck[1],matches=state.upcomingBooks.filter(isMatch);
+  const skipped=state.upcomingBooks.filter(x=>x.proposedIdx!==me&&x.seen&&x.seen[me]&&!(x.interest||[])[me]).length;
+  const other=state.members[1-me].name;
+  const deckHtml=top?`<p class="text-center text-xs text-muted mb-3">Scorri a destra se ti interessa, a sinistra se no</p><div class="relative mx-auto" style="height:min(60vh,480px);max-width:340px">${nxt?swCard(nxt,false):''}${swCard(top,true)}</div><div class="flex justify-center gap-8 mt-5"><button onclick="swipe('${top.id}',-1)" aria-label="Non mi interessa" class="w-16 h-16 rounded-full border-2 flex items-center justify-center text-2xl active:scale-90 transition" style="border-color:#FF7A4D;color:#FF7A4D">✕</button><button onclick="swipe('${top.id}',1)" aria-label="Mi interessa" class="w-16 h-16 rounded-full border-2 flex items-center justify-center active:scale-90 transition" style="border-color:#5FBF8F;color:#5FBF8F"><svg class="w-8 h-8" viewBox="0 0 24 24" fill="currentColor"><path d="M12 21s-7.5-4.6-9.6-9.2C.9 8.4 3 5 6.4 5c2 0 3.5 1.1 5.6 3.2C14.1 6.1 15.6 5 17.6 5 21 5 23.1 8.4 21.6 11.8 19.5 16.4 12 21 12 21z"/></svg></button></div><p class="text-center text-xs text-muted mt-3">${deck.length} ${deck.length===1?'libro da vedere':'libri da vedere'} • proposti da ${esc(other)}</p>`:`<div class="text-center py-8"><div class="flex justify-center gap-2">${mascot(0,72)}${mascot(1,72)}</div><p class="font-serif text-lg font-bold mt-3">Hai visto tutte le proposte!</p><p class="text-sm text-muted mt-1">${esc(other)} non ne ha altre per te, per ora.</p>${skipped?`<button onclick="reviewSkipped()" class="mt-3 text-sm font-semibold text-accent underline py-2">Rivedi i ${skipped} libri scartati</button>`:''}</div>`;
+  const rows=matches.map(x=>`<div class="flex items-center gap-3 bg-surface rounded-2xl border border-stone-200/80 p-3"><div class="w-10 h-14 rounded-md shrink-0 bg-cover bg-center" style="${coverStyle(x)}"></div><div class="flex-1 min-w-0"><p class="text-sm font-semibold truncate">${esc(x.title)}</p><p class="text-xs text-muted truncate">${esc(x.author)}</p></div><button onclick="askStart('${x.id}')" class="text-xs font-semibold text-accent py-2 pl-2">Inizia ora →</button></div>`).join('');
+  return`<section>${deckHtml}</section><section class="space-y-2.5 mt-8"><h2 class="text-xs font-bold tracking-wider uppercase text-accent">I vostri match (${matches.length})</h2>${rows||'<p class="text-sm text-muted">Ancora nessun match: qui compaiono i libri che piacciono a tutti e due.</p>'}</section>`;
+}
+let drag=null,swiping=false,swOpen=false;
+W.toggleSyn=()=>{swOpen=!swOpen;render()};
+const snapBack=c=>{c.style.transition='transform .25s';c.style.transform='';c.querySelectorAll('.sw-like,.sw-nope').forEach(e=>e.style.opacity=0)};
+W.dStart=e=>{if(e.target.closest('[data-nodrag]'))return;const c=e.currentTarget;drag={c,x0:e.clientX,dx:0};try{c.setPointerCapture(e.pointerId)}catch(_){}c.style.transition='none'};
+W.dMove=e=>{if(!drag)return;const c=drag.c;drag.dx=e.clientX-drag.x0;c.style.transform=`translateX(${drag.dx}px) rotate(${drag.dx/18}deg)`;c.querySelector('.sw-like').style.opacity=Math.max(0,Math.min(1,drag.dx/90));c.querySelector('.sw-nope').style.opacity=Math.max(0,Math.min(1,-drag.dx/90))};
+W.dEnd=e=>{if(!drag)return;const {c,dx}=drag;drag=null;if(Math.abs(dx)>90)swipe(c.dataset.id,dx>0?1:-1);else snapBack(c)};
+W.swipe=(id,dir)=>{
+  if(swiping)return;const c=document.querySelector('[data-id="'+id+'"]');
+  if(!c)return vote(id,dir);
+  swiping=true;c.style.transition='transform .25s,opacity .25s';c.style.transform=`translateX(${dir*520}px) rotate(${dir*28}deg)`;c.style.opacity='0';
+  setTimeout(()=>{swiping=false;vote(id,dir)},230);
+};
+function vote(id,dir){
+  swOpen=false;
+  const x=state.upcomingBooks.find(b=>b.id===id);if(!x)return;const me=activeUserIdx;
+  x.seen=x.seen||[false,false];x.interest=x.interest||[false,false];x.seen[me]=true;x.interest[me]=dir>0;
+  const m=dir>0&&isMatch(x);saveState();if(m)showMatch(x,false);
+}
+W.reviewSkipped=()=>{state.upcomingBooks.forEach(x=>{if(x.proposedIdx!==activeUserIdx&&x.seen&&x.seen[activeUserIdx]&&!(x.interest||[])[activeUserIdx])x.seen[activeUserIdx]=false});saveState()};
+// ---------- IT'S A MATCH ----------
+function showMatch(x,started){
+  const match=isMatch(x),n=state.members.map(m=>esc(m.name)),t=`<b>${esc(x.title)}</b>`;
+  const head=match?"It's a match!":'Si parte!';
+  const sub=t;
+  const conf=match?Array.from({length:24},(_,i)=>`<i style="position:absolute;top:-14px;left:${Math.random()*100}%;width:8px;height:12px;background:${['#FF7A4D','#FBBF24','#5FBF8F','#F5EFE6'][i%4]};transform:rotate(${Math.random()*360}deg);animation:fall ${2.6+Math.random()*2.4}s linear ${Math.random()*1.5}s infinite"></i>`).join(''):'';
+  const btns=started?`<button onclick="closeMatch()" class="${BP}">Buona lettura 📖</button>`:`<button onclick="closeMatch();askStart('${x.id}')" class="${BP}">Inizia ora</button><button onclick="closeMatch()" class="w-full text-muted text-sm py-3">Continua a sfogliare</button>`;
+  $('match-root').innerHTML=`<div class="fixed inset-0 z-[60] overflow-hidden flex flex-col items-center justify-center text-center px-6" style="background:radial-gradient(circle at 50% 30%,#2F6B52,#0D1210 72%)">${conf}<p class="font-serif text-5xl font-extrabold" style="color:#FBBF24;transform:rotate(-4deg);text-shadow:0 3px 0 rgba(0,0,0,.35)">${head}</p><p class="text-light mt-3 text-xl font-serif">${sub}</p><div class="flex items-end justify-center gap-1 mt-8"><div class="match-pop">${mascot(0,104)}</div><div class="w-24 h-36 rounded-xl border border-white/20 bg-cover bg-center shadow-2xl match-pop" style="${coverStyle(x)}"></div><div class="match-pop">${mascot(1,104)}</div></div><div class="mt-10 w-full max-w-xs space-y-1">${btns}</div></div>`;
+}
+W.closeMatch=()=>{$('match-root').innerHTML=''};
 
 function renderArchive(){
   const items=state.archive.map(a=>{const r=a.ratings||[0,0],notes=a.notes||[];
@@ -300,8 +363,8 @@ function startBook(idx){
 }
 W.askStart=id=>{
   const idx=state.upcomingBooks.findIndex(b=>b.id===id);if(idx<0)return;const c=state.upcomingBooks[idx];
-  if(state.currentBook.empty){startBook(idx);saveState();toast(`Iniziato "${c.title}"!`);return}
-  ask(`Iniziare "${c.title}"?`,`"${state.currentBook.title}" andrà in archivio senza voti, insieme alle sue note.`,'Inizia',()=>{archiveCurrent([0,0],'');startBook(idx);saveState();toast(`Iniziato "${c.title}"!`)});
+  if(state.currentBook.empty){startBook(idx);saveState();showMatch(c,true);return}
+  ask(`Iniziare "${c.title}"?`,`"${state.currentBook.title}" andrà in archivio senza voti, insieme alle sue note.`,'Inizia',()=>{archiveCurrent([0,0],'');startBook(idx);saveState();showMatch(c,true)});
 };
 
 W.openEditBook=()=>{const b=state.currentBook;pendingCover=b.img||'';sheet(`<h3 class="${H3}">Modifica libro attuale</h3>${coverRow(b.img||'',true)}<input id="eb-t" value="${esc(b.title)}" class="${F}"/><input id="eb-a" value="${esc(b.author)}" class="${F}"/><div class="grid grid-cols-2 gap-2"><select id="eb-u" class="${F}"><option value="pagine" ${b.unit==='pagine'?'selected':''}>Pagine</option><option value="capitoli" ${b.unit==='capitoli'?'selected':''}>Capitoli</option></select><input id="eb-n" type="number" min="1" value="${b.total}" class="${F}"/></div><input id="eb-g" value="${esc(b.goal)}" placeholder="Obiettivo (es. Cap. 16 entro domenica)" class="${F}"/><button onclick="saveBook()" class="${BP}">Salva modifiche</button>`)};
@@ -324,7 +387,7 @@ W.addNote=()=>{
   $('note-text').value='';saveState();toBottom();
 };
 
-W.toggleInt=id=>{const x=state.upcomingBooks.find(b=>b.id===id);if(!x)return;x.interest=x.interest||[false,false];x.interest[activeUserIdx]=!x.interest[activeUserIdx];saveState()};
+W.toggleInt=id=>{const x=state.upcomingBooks.find(b=>b.id===id);if(!x)return;x.interest=x.interest||[false,false];x.seen=x.seen||[false,false];x.interest[activeUserIdx]=!x.interest[activeUserIdx];x.seen[activeUserIdx]=true;saveState()};
 W.delArch=id=>{const a=state.archive.find(x=>x.id===id);a&&ask("Eliminare dall'archivio?",`"${a.title}" sarà rimosso con le sue note.`,'Elimina',()=>{state.archive=state.archive.filter(x=>x.id!==id);saveState();toast('Libro eliminato')})};
 W.exportBackup=async()=>{
   const name=`club-pagine-backup-${new Date().toISOString().slice(0,10)}.json`;
